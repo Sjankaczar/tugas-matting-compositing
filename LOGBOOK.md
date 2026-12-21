@@ -1,0 +1,274 @@
+# LOGBOOK — Tugas CPMK 4 (Track M: Matting & Compositing)
+
+**NRP:** …025
+**Tenggat:** 23 Desember 2026, 23.59 WIB
+**Lingkungan:** Windows 11, Python 3.12.6, OpenCV 4.13.0, PyMatting 1.1.16, PyTorch 2.7.1 (CUDA 12.6), GPU RTX 4060 Laptop
+
+Aturan pengisian:
+- Satu entri per hari kerja. Tulis **apa yang dikerjakan, apa yang gagal, keputusan apa yang diambil**.
+- Jangan menghapus entri lama. Kalau berubah pikiran, tambah entri baru yang merujuk entri lama.
+- Bagian yang ditandai `[ISI]` adalah hal yang hanya bisa kamu isi (foto, analisis, interpretasi).
+- Analisis kasus gagal dan perbandingan hipotesis vs hasil **tidak boleh** ditulis AI.
+
+---
+
+## Ringkasan status
+
+| Komponen | Status | Bukti |
+|---|---|---|
+| Pemetaan digit NRP (D1=5, D2=2, D3=0) | ✅ selesai | bagian atas `README.md` |
+| Scaffold kode pipeline | ✅ selesai | `src/`, `run.py`, `run_all.py` |
+| Uji otomatis (tanpa data tugas) | ✅ 15 tes lulus | `tests/test_smoke.py` (citra uji dibangkitkan di memori) |
+| Pembanding deep opsional (ViTMatte) | ✅ kode siap, default mati | `src/deep.py`, flag `--deep`, tabel `ext_` terpisah |
+| Ablation ≥4 nilai | ✅ 3 jenis ablation | `outputs/tables/ablation_*.csv` |
+| **10 foto asli + frame NRP** | ⬜ **belum** | `data/raw/` masih kosong |
+| Mask / trimap / alpha GT manual | ⬜ belum | `data/masks/`, `data/trimaps/`, `data/gt_alpha/` |
+| Foto acuan objek di lokasi target | ⬜ belum | `data/raw/ref_*.jpg` |
+| `data/pairs.csv` | ⬜ belum | wajib diisi; `run_all.py` berhenti tanpa manifest |
+| ≥3 kasus gagal + analisis | ⬜ belum | tulis sendiri |
+| ≥5 responden | ⬜ belum | `scripts/survey.py` |
+| Video ≤8 menit | ⬜ belum | — |
+| `.pptx` + `.pdf` | ⬜ belum | — |
+
+---
+
+## 2026-12-16 — Hari 1: riset, scaffold, dan verifikasi pipeline
+
+### Apa yang dikerjakan
+
+1. **Membaca ulang spesifikasi tugas** dan menurunkan parameter dari NRP:
+   - D1 = 5 (ganjil) → Track **M** (Matting & Compositing)
+   - D2 = 2 (2 mod 3 = 2) → blending kedua **Poisson `cv2.MIXED_CLONE`**
+   - D3 = 0 (0 mod 2 = 0) → **closed-form matting** + **trimap buatan sendiri**
+2. **Riset literatur 2024–2026** lewat arXiv API (kata kunci: image matting,
+   image harmonization, image compositing). Hasil dan alasan pemilihan ditulis di
+   `docs/PIPELINE_COMPARISON.md`.
+   - Matting: ViTMatte/MEMatte (trimap-guided), SAMA (AAAI 2026), SAM2Matting,
+     RenderMatte, PixelMatte, X-Matte, MatAnyone 2.
+   - Harmonization: R2R, iPAD.
+   - End-to-end composition: Paste2Place, ASAP.
+   - Catatan metodologis: ada paper yang menemukan kebocoran train/test di
+     iHarmony4 (arXiv 2610.25387), jadi skor benchmark tidak dijadikan dasar tunggal.
+3. **Keputusan desain:** pipeline klasik (closed-form + Poisson + Lab mean/std),
+   bukan model diffusion/SAM. Alasan: metode wajib tugas memaksa closed-form;
+   demo 50% butuh jalan di laptop dosen tanpa unduh bobot; gate K4 butuh kode yang
+   bisa dijelaskan baris demi baris. Model 2026 tetap dibahas di slide sebagai pembanding.
+4. **Menulis scaffold repo**: `src/trimap.py`, `src/matting.py` (pymatting +
+   implementasi sendiri `cf_own`), `src/harmonize.py`, `src/blending.py`,
+   `src/metrics.py`, `src/pipeline.py`, `src/experiment.py`, `src/figures.py`,
+   `run.py` (CLI demo satu citra), `run_all.py` (reproduksi semua tabel).
+5. **Uji otomatis** `tests/test_smoke.py` (12 tes). Citra uji dibangkitkan di
+   memori oleh fixture (objek bertepi halus di atas layar hijau), jadi tes tidak
+   membaca file dari `data/` dan tidak memakai data tugas: trimap 3 level, alpha
+   dalam rentang, kecocokan `cf_own` vs pymatting, identitas alpha compositing,
+   feathering melebarkan tepi, harmonization menurunkan jarak Lab, Poisson
+   MIXED/NORMAL berjalan, koreksi DC, metrik finite, pipeline end-to-end.
+6. **Survei responden** (`scripts/survey.py`): panel A/B/C diacak, kunci jawaban
+   dipisah dari lembar penilaian, tally otomatis ke CSV + Markdown.
+
+### Masalah yang muncul dan cara mengatasinya
+
+| Masalah | Gejala | Penyebab | Solusi |
+|---|---|---|---|
+| `np.einsum` di `cf_own` error | `operands could not be broadcast` | urutan indeks salah saat menyusun matriks 3×3 per piksel | ubah ke `"hwik,hwkl,hwjl->hwij"` |
+| SSIM gagal di citra grayscale kecil | `IndexError: tuple index out of range` | `channel_axis=2` dipaksa padahal input 2D | pilih `channel_axis` berdasarkan `ndim` |
+| Trimap hasil resize bernilai 1.0000001 | pymatting memberi warning "trimap.max() > 1" | interpolasi float | kuantisasi ulang ke 0 / 0.5 / 1 setelah resize |
+| Pivot tabel Lab rusak | `piv.columns` jadi MultiIndex salah susun | urutan `reset_index` sebelum rename kolom | rename MultiIndex dulu, baru `reset_index` |
+| Harmonization 1.0 membuat objek "melebur" | PSNR turun, kontras tekstur hilang | mean+std penuh menggeser albedo objek ke iluminasi background | default diturunkan ke 0.5; 1.0 tetap tersedia sebagai bahan ablation |
+| Poisson menggeser warna dasar objek | badan objek berubah warna, bukan hanya tepi | persamaan Poisson hanya membatasi gradien, nilai absolut diambil dari batas mask | tambah varian `poisson_dc_harm` (offset bertahap, 0 di batas mask) sebagai usulan perbaikan; `poisson_normal_harm` diukur untuk membuktikan DC hilang di kedua mode |
+
+Catatan: `PERFORMANCE WARNING` dari pymatting (incomplete Cholesky gagal) muncul
+saat trimap punya sedikit piksel background pasti. Bukan error; pymatting memakai
+fallback yang lebih lambat. Hasil tetap valid.
+
+### Keputusan yang diambil hari ini
+
+- Memakai **6 varian compositing** untuk memisahkan efek: `feather`, `feather_harm`,
+  `poisson`, `poisson_harm`, `poisson_normal_harm` (pembanding mode), dan
+  `poisson_dc_harm` (usulan perbaikan koreksi DC).
+- Poisson membuang piksel dengan alpha < 0.5 (di luar mask biner), jadi helai
+  rambut/bulu halus hilang. Keputusan: untuk objek bertepi halus, alpha compositing
+  tetap dipakai; Poisson dilaporkan sebagai metode wajib + bahan analisis.
+- Menghitung **SAD/MSE alpha di koordinat foreground** (sebelum penempatan) agar
+  tidak tercemar interpolasi resize.
+- **Erosi mask 2 px** sebelum `seamlessClone` untuk mengurangi color bleeding;
+  margin 3 px dijaga agar mask tidak menyentuh tepi gambar.
+- Harmonization default **0.5**, bukan 1.0 (alasan di tabel masalah di atas).
+
+### Langkah berikutnya (harus dikerjakan sendiri, bukan AI)
+
+1. Potret 10 foto objek + frame NRP (kertas NRP + tanggal) di lokasi yang sama.
+   Pastikan EXIF utuh: kirim file asli, bukan lewat WhatsApp/Telegram.
+2. Pastikan komposisi data memenuhi: ≥2 objek bertepi halus, ≥2 pasangan dengan
+   beda pencahayaan nyata, ≥1 foto acuan objek di lokasi target.
+3. Buat mask (dan trimap bila perlu), anotasi alpha di crop 200×200, lalu isi
+   `data/pairs.csv` (contoh format: `data/pairs.example.csv`).
+4. **Commit `HIPOTESIS.md` lebih dulu** sebelum menjalankan eksperimen final,
+   lalu cek `git log -- HIPOTESIS.md`.
+5. Jalankan `python run_all.py`, lalu tulis sendiri: interpretasi ablation,
+   ≥3 kasus gagal, perbandingan hipotesis vs hasil.
+6. Jalankan survei ≥5 responden, rekap dengan `python scripts/survey.py tally`.
+7. Rekam video ≤8 menit dan susun slide sesuai template IF.
+
+---
+
+## 2026-12-16 (revisi) — Data demo sintetis dihapus
+
+### Apa yang dikerjakan
+
+- **Menghapus** `data/demo/` (2 scene sintetis), `scripts/make_demo_data.py`, dan
+  seluruh isi `outputs/` yang dihasilkan dari data itu.
+- **Menghapus fallback**: `src/experiment.py::load_pairs` sekarang melempar
+  `FileNotFoundError` bila `data/pairs.csv` belum ada. `run_all.py` menangkapnya
+  dan berhenti dengan pesan yang menyuruh membuat manifest — tidak ada data
+  cadangan yang dipakai diam-diam.
+- **Tes tetap 12 dan tetap lulus**, tetapi citra ujinya sekarang dibangkitkan di
+  memori di dalam `tests/test_smoke.py` (fixture), bukan file di `data/`.
+- Folder output `run.py` diganti dari `outputs/demo/<nama>` menjadi
+  `outputs/single/<nama>`; `scripts/survey.py` membaca `outputs/pairs` dan
+  `outputs/single`.
+
+### Alasan
+
+- Anda menilai data sintetis itu **tidak mirip data asli** sehingga angkanya
+  menyesatkan kalau sampai terbawa ke laporan.
+- Selama fallback ada, `run_all.py` bisa "sukses" tanpa satu pun foto sendiri.
+  Itu berbahaya untuk kejujuran data dan untuk audit EXIF.
+
+### Verifikasi
+
+- `python -m pytest -q` → 12 tes lulus tanpa file data.
+- `python run_all.py` tanpa `data/pairs.csv` → berhenti dengan pesan jelas.
+
+---
+
+## 2026-12-16 (opsional) — Pembanding deep ViTMatte (ext_, bukan pipeline utama)
+
+### Apa yang dikerjakan
+
+- Menambah `src/deep.py`: wrapper ViTMatte-B/S (trimap-guided) sebagai
+  **pembanding alpha** saja. Bobot diunduh ke cache Hugging Face hanya saat
+  `--deep` dipakai; repo tidak menyimpan bobot.
+- `run.py`/`run_all.py` mendapat flag `--deep {none,vitmatte,vitmatte-small}`
+  (default `none`). Tanpa flag: tidak ada impor torch/transformers berat, tidak
+  ada unduhan.
+- `pipeline.py` menghitung alpha deep pada region unknown yang sama dan menulis
+  `alpha_deep.png`, `alpha_compare.png`, `tables/deep_comparison.csv`.
+  Composite utama tetap 6 varian klasik (closed-form + Poisson MIXED_CLONE).
+- Tes ditambah 3 (total 15), termasuk uji plumbing dengan callable palsu (tanpa
+  unduhan) dan uji kegagalan deep yang tidak mematikan pipeline utama.
+
+### Verifikasi
+
+- `python -m pytest -q` → 15 lulus.
+- Smoke uji ViTMatte-B di RTX 4060 Laptop 8,6 GB (citra sintetis 1200×900,
+  bukan data tugas): load cache ~18 s, forward 1,31 s, puncak VRAM ~3,47 GB,
+  forward ke-2 0,47 s. Ini hanya cek teknis; bukan angka laporan.
+
+### Batasan (penting)
+
+- Deep **tidak** menggantikan closed-form/Poisson/harmonization wajib.
+- Deep **tidak** masuk ablation.
+- Hasil deep baru bermakna setelah dipakai pada foto asli + GT alpha sendiri.
+
+---
+
+## ____-__-__ — Hari 2: pengambilan data
+
+### Foto yang diambil
+
+| # | Nama file | Objek | Lokasi | Kondisi cahaya | Frame NRP? | EXIF terbaca? | Catatan |
+|---|---|---|---|---|---|---|---|
+| 1 | | | | | | | |
+| 2 | | | | | | | |
+| 3 | | | | | | | |
+| 4 | | | | | | | |
+| 5 | | | | | | | |
+| 6 | | | | | | | |
+| 7 | | | | | | | |
+| 8 | | | | | | | |
+| 9 | | | | | | | |
+| 10 | | | | | | | |
+
+Cek EXIF setelah copy:
+
+```powershell
+python run_all.py --quick --no-ablation   # menulis outputs/tables/data_audit.csv
+```
+
+### Masalah saat pengambilan
+
+[ISI: foto blur, bayangan tidak diinginkan, izin orang, cuaca, dsb.]
+
+### Keputusan
+
+[ISI: foto mana yang diulang, kenapa.]
+
+---
+
+## ____-__-__ — Hari 3: anotasi & eksperimen final
+
+### Anotasi
+
+| Nama | Mask | Trimap (file/band) | Alpha GT crop | Ukuran crop |
+|---|---|---|---|---|
+| | | | | |
+
+### Eksperimen
+
+- [ ] `HIPOTESIS.md` sudah di-commit sebelum run ini (bukti: `git log -1 -- HIPOTESIS.md`)
+- [ ] `python run_all.py` sukses tanpa error
+- [ ] `outputs/tables/metrics_summary.md` diperiksa
+- [ ] Ablation dijalankan (band, feather, harmonize)
+- [ ] Angka di `HIPOTESIS.md` bagian 3 dibandingkan dengan hasil → **tulis sendiri**
+
+### Catatan teknis
+
+[ISI: parameter yang diubah, pasangan yang bermasalah, waktu proses.]
+
+---
+
+## ____-__-__ — Hari 4: kasus gagal & survei
+
+### Kasus gagal yang dianalisis (tulis sendiri)
+
+| # | Pasangan | Gejala | Penyebab (teori) | Perbaikan yang dicoba | Hasil |
+|---|---|---|---|---|---|
+| 1 | | | | | |
+| 2 | | | | | |
+| 3 | | | | | |
+
+### Survei
+
+| Responden | Tanggal | Jumlah pasangan dinilai | Catatan |
+|---|---|---|---|
+| r01 | | | |
+| r02 | | | |
+| r03 | | | |
+| r04 | | | |
+| r05 | | | |
+
+Hasil: `data/survey/tally.md`
+
+---
+
+## ____-__-__ — Hari 5: video & slide
+
+- [ ] Video ≤8 menit, wajah + suara terlihat, screen recording, 1 fungsi dijelaskan baris demi baris
+- [ ] Slide `.pptx` sesuai template `IF_PPT_Template_1`
+- [ ] Export `.pdf` dan cek font tidak bergeser
+- [ ] Latihan demo dengan `docs/DEMO_SCRIPT.md` (timer 8 menit)
+- [ ] Repo diuji dari kondisi bersih: `python run_all.py` + `python run.py --fg ... --bg ...`
+
+---
+
+## Jurnal keputusan (ringkas, untuk slide "lesson learned")
+
+| Tanggal | Keputusan | Alternatif yang ditolak | Alasan |
+|---|---|---|---|
+| 2026-12-16 | Pipeline klasik (closed-form + Poisson + Lab) | diffusion matting (PixelMatte/X-Matte), SAM-based (SAMA) | metode wajib + reproducible + explainability |
+| 2026-12-16 | Harmonization default 0.5 | 1.0 | 1.0 menekan kontras objek (melebur) |
+| 2026-12-16 | Erosi mask 2 px sebelum Poisson | tanpa erosi | mengurangi color bleeding dari gradien background |
+| 2026-12-16 | Tidak ada data cadangan/demo; `run_all.py` wajib `data/pairs.csv` | mempertahankan data sintetis sebagai fallback | data sintetis tidak merepresentasikan foto asli dan bisa menyesatkan angka |
+| 2026-12-16 | ViTMatte sebagai pembanding alpha opsional (`--deep`, ext_) | menjadikan model deep sebagai pipeline utama / mengganti closed-form | metode wajib + explainability + demo 50% menuntut pipeline klasik; deep hanya pembanding pada region unknown yang sama |
+| | | | |

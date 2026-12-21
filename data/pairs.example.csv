@@ -1,0 +1,3 @@
+name,fg,bg,mask,trimap,gt_alpha,reference,gt_crop_x0,gt_crop_y0,gt_crop_x1,gt_crop_y1,band,feather,harmonize,scale,offset_x,offset_y,matting,notes
+rambut_001,data/raw/fg_rambut_001.jpg,data/backgrounds/its_siang.jpg,data/masks/rambut_001.png,,data/gt_alpha/rambut_001_crop.png,data/raw/ref_rambut_001.jpg,120,180,320,380,7,2.0,0.5,,,,cf,contoh tepi halus (trimap dibuat dari mask + band)
+produk_002,data/raw/fg_produk_002.jpg,data/raw/bg_ruang_malam.jpg,data/masks/produk_002.png,data/trimaps/produk_002.png,data/gt_alpha/produk_002_crop.png,data/raw/ref_produk_002.jpg,200,150,400,350,10,3.0,0.5,0.6,,,cf,contoh trimap dari file + beda pencahayaan
