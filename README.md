@@ -1,7 +1,7 @@
 # Tugas CPMK 4 — Visi Komputer
 ## Track M: Image Matting & Compositing
 
-**NRP: …025** → tiga digit terakhir `D3 D2 D1 = 0 2 5`
+**NRP: 5054241025** → tiga digit terakhir `D3 D2 D1 = 0 2 5`
 
 | Digit | Aturan | Hasil |
 |---|---|---|
@@ -34,7 +34,8 @@ perbandingan pipeline modern (2024–2026) dan alasan pemilihan ada di
 ├── run_all.py                 # reproduksi semua tabel + gambar dari manifest
 ├── requirements.txt
 ├── data/
-│   ├── raw/                   # 10 foto asli + frame NRP (EXIF utuh)
+│   ├── raw/                   # 10 foto asli (EXIF utuh)
+│   ├── frame pendamping/      # 10 foto frame NRP + tanggal (ikut diaudit)
 │   ├── masks/                 # mask biner foreground
 │   ├── trimaps/               # trimap buatan sendiri (opsional, 0/128/255)
 │   ├── gt_alpha/              # anotasi alpha manual (crop 200x200)
@@ -98,12 +99,13 @@ Butuh Python 3.10+ (diuji di 3.12). API yang dipakai:
 
 - **Minimal 10 foto asli**, dipotret sendiri, di kampus ITS dan/atau lingkungan pribadi.
 - **Setiap foto punya 1 frame pendamping**: kertas berisi **NRP + tanggal**, diambil di lokasi yang sama.
-- Simpan file **asli** (bukan hasil kiriman WhatsApp/Telegram) di `data/raw/`; EXIF harus utuh.
+- Simpan file **asli** (bukan hasil kiriman WhatsApp/Telegram) di `data/raw/`; frame NRP boleh di `data/raw/` atau `data/frame pendamping/`; EXIF harus utuh.
 - Jika ada orang lain di foto: minta izin dan tulis pernyataan izin di bagian bawah README ini.
 - Data dari internet/dataset/AI hanya pembanding, nama file **diawali `ext_`**.
 
-Cek otomatis: `python run_all.py` menjalankan audit dan menulis
-`outputs/tables/data_audit.csv` + `.md` (jumlah file, EXIF terbaca, tanggal, kamera).
+Cek otomatis: `python run_all.py` menjalankan audit (memindai `data/raw/` dan
+`data/frame pendamping/`) dan menulis `outputs/tables/data_audit.csv` + `.md`
+(jumlah file, EXIF terbaca, tanggal, kamera).
 
 ### 3.2 Kondisi sulit yang wajib ada (Track M)
 
@@ -338,7 +340,7 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 
 ## 10. Checklist sebelum submit (tenggat 23 Desember 2026, 23.59 WIB)
 
-- [ ] 10 foto asli + 10 frame NRP di `data/raw/`, EXIF utuh, hasil audit dicek
+- [ ] 10 foto asli + 10 frame NRP di `data/raw/` dan `data/frame pendamping/`, EXIF utuh, hasil audit dicek
 - [ ] ≥2 objek bertepi halus, ≥2 pasangan beda pencahayaan, ≥1 foto acuan
 - [ ] `data/pairs.csv` lengkap, `python run_all.py` sukses dari kondisi bersih
 - [ ] `HIPOTESIS.md` sudah di-commit **sebelum** eksperimen (cek `git log`)
@@ -366,7 +368,7 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 
 ### Pernyataan izin foto
 
-> _(isi setelah mengambil foto)_ Saya, …………… (NRP …025), menyatakan bahwa seluruh
+> _(isi setelah mengambil foto)_ Saya, …………… (NRP 5054241025), menyatakan bahwa seluruh
 > foto di `data/raw/` dipotret sendiri. Orang lain yang muncul di foto telah memberi
 > izin lisan/tertulis untuk digunakan dalam tugas ini: …………………………………………
 

@@ -340,13 +340,14 @@ def run_ablations(results: Sequence[dict], pairs: Sequence[pipeline.Pair], max_s
 
 # ------------------------------------------------------------------ audit ---
 def audit_data() -> Optional[pd.DataFrame]:
-    files = list_files(config.RAW)
-    if not files:
+    tagged = [(f, "raw") for f in list_files(config.RAW)]
+    tagged += [(f, "frame pendamping") for f in list_files(config.FRAMES)]
+    if not tagged:
         utils.ensure_output_dirs()
         msg = [
             "# Audit Data Personal",
             "",
-            "**`data/raw/` masih kosong.**",
+            "**`data/raw/` dan `data/frame pendamping/` masih kosong.**",
             "",
             "Isi minimal 10 foto objek + 1 frame NRP per foto (EXIF utuh), lalu",
             "jalankan `python run_all.py` lagi. Panduan lengkap: `data/README.md`.",
@@ -355,28 +356,40 @@ def audit_data() -> Optional[pd.DataFrame]:
             "tanggal pengambilan, dan merek/model kamera per file.",
         ]
         (config.OUT_TAB / "data_audit.md").write_text("\n".join(msg), encoding="utf-8")
-        print("[audit] data/raw masih kosong - isi 10 foto + frame NRP sebelum submit.")
+        print("[audit] data/raw dan data/frame pendamping masih kosong - isi 10 foto + frame NRP sebelum submit.")
         return None
-    rows = [exif_summary(f) for f in files]
+    rows = []
+    for f, folder in tagged:
+        row = exif_summary(f)
+        row["folder"] = folder
+        row["is_frame"] = folder == "frame pendamping"
+        rows.append(row)
     df = pd.DataFrame(rows)
     df["is_external"] = df["file"].str.startswith("ext_")
+    cols = ["file", "folder", "is_frame", "size_bytes", "width", "height",
+            "has_exif", "datetime_original", "make", "model", "is_external"]
+    df = df[cols + [c for c in df.columns if c not in cols]]
     utils.ensure_output_dirs()
     path = config.OUT_TAB / "data_audit.csv"
     df.to_csv(path, index=False)
 
     n = len(df)
+    n_raw = int((df["folder"] == "raw").sum())
+    n_frames = int((df["folder"] == "frame pendamping").sum())
     n_exif = int(df["has_exif"].sum())
     n_ext = int(df["is_external"].sum())
     md = [
         "# Audit Data Personal",
         "",
-        f"- Jumlah file di `data/raw/`: **{n}** (target minimal 10 foto + 10 frame NRP)",
+        f"- File di `data/raw/`: **{n_raw}**",
+        f"- File di `data/frame pendamping/`: **{n_frames}**",
+        f"- Total file gambar: **{n}** (target minimal 10 foto + 10 frame NRP)",
         f"- File dengan EXIF terbaca: **{n_exif}/{n}**",
         f"- File pembanding `ext_`: **{n_ext}**",
         f"- Foto tanpa EXIF (curiga hasil kompresi chat): **{n - n_exif}**",
         "",
-        _md_table(df[["file", "width", "height", "has_exif", "datetime_original", "make", "model"]]),
+        _md_table(df[["file", "folder", "width", "height", "has_exif", "datetime_original", "make", "model"]]),
     ]
     (config.OUT_TAB / "data_audit.md").write_text("\n".join(md), encoding="utf-8")
-    print(f"[audit] {n} file, EXIF {n_exif}/{n} -> {path}")
+    print(f"[audit] {n} file ({n_raw} raw, {n_frames} frame), EXIF {n_exif}/{n} -> {path}")
     return df

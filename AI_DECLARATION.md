@@ -1,4 +1,4 @@
-# AI_DECLARATION — Tugas CPMK 4 (Track M), NRP …025
+# AI_DECLARATION — Tugas CPMK 4 (Track M), NRP 5054241025
 
 Dokumen ini memenuhi kewajiban deklarasi penggunaan AI. Aturan tugas:
 
@@ -33,6 +33,7 @@ Kolom "verifikasi" **wajib** diisi. Contoh verifikasi yang sah:
 | 1 | 2026-12-16 | [isi] | Riset pipeline matting & compositing 2024–2026, lalu scaffold repo Python (trimap, closed-form matting, feather blend, harmonization Lab, Poisson MIXED_CLONE, metrik, ablation, CLI) | Struktur `src/`, `run.py`, `run_all.py`, `scripts/survey.py`, `tests/test_smoke.py`, draf `README.md` | Dipakai sebagai kerangka kode | `pytest -q` (12 tes lulus); `cf_own` dibandingkan dengan `pymatting.estimate_alpha_cf` (MAE < 0.05); `cv2.seamlessClone` diuji pada citra uji di memori; tabel metrik dicek masuk akal dan dijalankan ulang | [isi: mis. menurunkan `harmonize` default 1.0 → 0.5 karena objek melebur; menambah erosi mask sebelum Poisson; membuang kode yang tidak saya pahami] |
 | 2 | 2026-12-16 | [isi] | Menghapus seluruh data demo sintetis beserta outputnya dan menghilangkan fallback-nya | Penghapusan `data/demo/`, `outputs/`, `scripts/make_demo_data.py`; `load_pairs` melempar error tanpa `data/pairs.csv`; tes diganti fixture di memori; output `run.py` → `outputs/single` | Dipakai semua | `pytest -q` 12 lulus tanpa file data; `python run_all.py` berhenti dengan pesan jelas saat manifest tidak ada | [isi] |
 | 3 | 2026-12-16 | [isi] | Menambah pembanding alpha deep (ViTMatte) sebagai opsi `--deep`, bukan pipeline utama | `src/deep.py`, perubahan `pipeline.py`/`experiment.py`/`run.py`/`run_all.py`, tabel `deep_comparison.csv` (ext_), tes plumbing | [isi] | `pytest -q` 15 lulus; smoke ViTMatte-B pada citra sintetis 1200×900 di RTX 4060 Laptop (forward ~1,3 s, puncak VRAM ~3,5 GB, cache HF) — bukan data tugas | [isi: mis. menolak menjadikan deep sebagai metode utama; memastikan default mati; memastikan ablation tidak ikut deep] |
+| 4 | 2026-12-21 | [isi] | Cek integritas + EXIF 10 foto dan 10 frame NRP; membuat audit memindai dua folder (`data/raw/` + `data/frame pendamping/`); merapikan padding NUL EXIF; mengisi NRP `5054241025` di dokumen | `src/config.py`, `src/experiment.py`, `src/utils.py`, `README.md`, `data/README.md`, `LOGBOOK.md`, `docs/PIPELINE_NOTEBOOK_DRAFT.md` | Dipakai untuk audit data | Audit diuji dengan output di folder temp: 20 file (10 raw + 10 frame), EXIF 20/20, kolom `folder`/`is_frame` benar; pipeline matting belum dijalankan | [isi: mis. memilih mempertahankan folder `data/frame pendamping/` daripada memindahkan file; mengecek sendiri hasil audit EXIF] |
 | 2 | | | | | | | |
 | 3 | | | | | | | |
 
@@ -85,6 +86,6 @@ baca, jalankan, dan saya mampu menjelaskan fungsinya. Bagian analisis, hipotesis
 kasus gagal, dan interpretasi hasil saya tulis sendiri tanpa bantuan AI.
 
 Nama: …………………………………
-NRP: …025
+NRP: 5054241025
 Tanggal: ____-__-__
 Tanda tangan / bukti commit: ____

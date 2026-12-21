@@ -4,8 +4,9 @@ Semua yang dibaca `run_all.py` ada di sini. Struktur:
 
 ```
 data/
-├── raw/            # WAJIB: 10 foto asli + frame NRP + foto acuan (EXIF utuh)
-├── masks/          # mask biner foreground (putih = objek)
+├── raw/              # WAJIB: 10 foto asli + foto acuan (EXIF utuh)
+├── frame pendamping/ # foto frame NRP + tanggal (EXIF utuh; ikut diaudit)
+├── masks/            # mask biner foreground (putih = objek)
 ├── trimaps/        # trimap buatan sendiri, 3 level: 0 / 128 / 255
 ├── gt_alpha/       # anotasi alpha manual di dalam crop 200x200 (PNG grayscale)
 ├── backgrounds/    # foto background target
@@ -25,7 +26,7 @@ data/
 | Aturan | Detail |
 |---|---|
 | Jumlah | minimal **10 foto** objek, dipotret sendiri |
-| Frame NRP | **setiap** foto punya 1 foto pendamping berisi kertas **NRP + tanggal**, diambil di lokasi yang sama |
+| Frame NRP | **setiap** foto punya 1 foto pendamping berisi kertas **NRP + tanggal**, diambil di lokasi yang sama; simpan di `data/raw/` atau `data/frame pendamping/` (audit memindai keduanya) |
 | Format | JPEG langsung dari kamera/HP (`*.jpg`), jangan dikompres ulang |
 | EXIF | wajib utuh: jangan lewat WhatsApp/Telegram/Instagram, jangan screenshot, jangan "save for web" |
 | Nama | bebas tapi konsisten, mis. `fg_rambut_001.jpg`, `ref_rambut_001.jpg`, `frame_nrp_001.jpg` |
@@ -45,6 +46,9 @@ Cek EXIF otomatis:
 python run_all.py --quick --no-ablation
 # -> outputs/tables/data_audit.csv  (ada/tidak EXIF, tanggal, kamera)
 ```
+
+Audit memindai `data/raw/` dan `data/frame pendamping/`; kolom `folder` dan
+`is_frame` di CSV membedakan foto objek dan frame NRP.
 
 Kalau kolom tanggal kosong, file kemungkinan sudah kehilangan EXIF → foto ulang.
 

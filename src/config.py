@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # --- data -----------------------------------------------------------------
 DATA = ROOT / "data"
-RAW = DATA / "raw"                 # 10 foto asli + frame NRP (EXIF utuh)
+RAW = DATA / "raw"                 # 10 foto asli (EXIF utuh)
+FRAMES = DATA / "frame pendamping" # foto frame NRP; audit memindai RAW + FRAMES
 MASKS = DATA / "masks"             # mask biner foreground
 TRIMAPS = DATA / "trimaps"         # trimap buatan sendiri (0 / 0.5 / 1)
 GT_ALPHA = DATA / "gt_alpha"       # anotasi alpha manual (crop 200x200)

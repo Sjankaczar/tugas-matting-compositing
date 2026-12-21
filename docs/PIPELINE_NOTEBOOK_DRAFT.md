@@ -1,6 +1,6 @@
 # Tugas CPMK 4 — Track M (Matting & Compositing)
 
-**NRP:** `...025` *(ganti dengan NRP penuh)*  
+**NRP:** `5054241025`  
 **Track:** M (Matting & Compositing)  
 **Sumber kode:** repo ini (`src/`, `run.py`, `run_all.py`)  
 **Status draft:** markdown notebook-draft (untuk dikonversi ke `.ipynb`)
@@ -132,21 +132,25 @@ device
 
 ```text
 data/
-  raw/          # >=10 foto asli + frame NRP per foto (EXIF utuh)
-  masks/        # mask biner foreground (putih=objek)
-  trimaps/      # trimap buatan sendiri 0/128/255 (opsional)
-  gt_alpha/     # GT alpha manual crop 200x200 (untuk SAD/MSE)
-  backgrounds/  # background target
-  survey/       # lembar & hasil responden
-  pairs.csv     # manifest eksperimen (WAJIB, copy dari pairs.example.csv)
+  raw/                # >=10 foto asli (EXIF utuh)
+  frame pendamping/   # frame NRP+tanggal per foto (EXIF utuh; ikut diaudit)
+  masks/              # mask biner foreground (putih=objek)
+  trimaps/            # trimap buatan sendiri 0/128/255 (opsional)
+  gt_alpha/           # GT alpha manual crop 200x200 (untuk SAD/MSE)
+  backgrounds/        # background target
+  survey/             # lembar & hasil responden
+  pairs.csv           # manifest eksperimen (WAJIB, copy dari pairs.example.csv)
 ```
 
 Aturan minimum:
 - >=10 foto objek asli + **frame bukti NRP+tanggal** per foto (EXIF jangan di-strip).
+  Frame boleh disimpan di `data/raw/` atau `data/frame pendamping/`; audit memindai keduanya.
 - >=2 kasus tepi halus (rambut/bulu/daun/blur).
 - >=2 pasangan FG/BG beda pencahayaan nyata.
 - >=1 foto acuan objek yang sama di lokasi target (PSNR/SSIM/LPIPS).
 - Data internet/AI berawalan `ext_` dan tidak dihitung sebagai data utama.
+
+> **Status data (21-12-2026):** 10 foto di `data/raw/` + 10 frame di `data/frame pendamping/`; semua EXIF utuh (Infinix X6876, 4608×3456). Mask, trimap, GT alpha, dan `pairs.csv` belum dibuat.
 
 ### 3.2 Cek Manifest
 
@@ -820,7 +824,7 @@ Ablation default (`experiment.run_ablations`):
 
 ## 18. Audit Data (Bukti Data Asli)
 
-`experiment.audit_data()` membaca `data/raw/` dan menulis:
+`experiment.audit_data()` memindai `data/raw/` dan `data/frame pendamping/`, lalu menulis:
 - `outputs/tables/data_audit.csv`
 - `outputs/tables/data_audit.md`
 
@@ -832,8 +836,8 @@ Ablation default (`experiment.run_ablations`):
 
 **Out [24] (contoh kolom):**
 
-| file | size_bytes | has_exif | datetime_original | make | model | width | height | is_external |
-|---|---:|---:|---|---|---|---:|---:|---:|
+| file | folder | is_frame | size_bytes | width | height | has_exif | datetime_original | make | model | is_external |
+|---|---|---:|---:|---:|---:|---:|---|---|---|---:|
 
 ---
 
@@ -921,7 +925,7 @@ Sel ini merangkum progres untuk pembaca notebook; `LOGBOOK.md` tetap menjadi cat
 
 ## 22. Checklist Sebelum Konversi ke `.ipynb` Final
 
-- [ ] Ganti NRP placeholder `...025` dengan NRP penuh.
+- [x] Ganti NRP placeholder `...025` dengan NRP penuh (`5054241025`).
 - [ ] Isi `data/pairs.csv` dengan data asli.
 - [ ] Jalankan sel setup + manifest.
 - [ ] Jalankan `run_pair` / `run_all` pada data nyata.
@@ -945,4 +949,5 @@ Sudah dicocokkan dengan kode:
 - [x] Composite metric: PSNR/SSIM/LPIPS full + mask bbox.
 - [x] Deep opsional: `--deep {none,vitmatte,vitmatte-small}`, lazy load, error tidak menggagalkan pipeline, output dipisah.
 - [x] `run_all.py` butuh manifest (tanpa manifest exit code 1).
+- [x] `experiment.audit_data()` memindai `data/raw/` + `data/frame pendamping/` (kolom `folder`, `is_frame`).
 - [x] Ablation: band 3,7,15,31; feather 0,1,2,4,8; harmonize 0,0.25,0.5,0.75,1.0.

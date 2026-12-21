@@ -1,6 +1,6 @@
 # LOGBOOK — Tugas CPMK 4 (Track M: Matting & Compositing)
 
-**NRP:** …025
+**NRP:** 5054241025
 **Tenggat:** 23 Desember 2026, 23.59 WIB
 **Lingkungan:** Windows 11, Python 3.12.6, OpenCV 4.13.0, PyMatting 1.1.16, PyTorch 2.7.1 (CUDA 12.6), GPU RTX 4060 Laptop
 
@@ -21,9 +21,10 @@ Aturan pengisian:
 | Uji otomatis (tanpa data tugas) | ✅ 15 tes lulus | `tests/test_smoke.py` (citra uji dibangkitkan di memori) |
 | Pembanding deep opsional (ViTMatte) | ✅ kode siap, default mati | `src/deep.py`, flag `--deep`, tabel `ext_` terpisah |
 | Ablation ≥4 nilai | ✅ 3 jenis ablation | `outputs/tables/ablation_*.csv` |
-| **10 foto asli + frame NRP** | ⬜ **belum** | `data/raw/` masih kosong |
+| **10 foto asli + frame NRP** | ✅ selesai (21-12-2026) | 10 foto di `data/raw/` + 10 frame di `data/frame pendamping/`; EXIF utuh; audit memindai keduanya |
+| Dataset dicek (integritas + EXIF) | ✅ selesai (21-12-2026) | lihat entri LOGBOOK 2026-12-21 |
 | Mask / trimap / alpha GT manual | ⬜ belum | `data/masks/`, `data/trimaps/`, `data/gt_alpha/` |
-| Foto acuan objek di lokasi target | ⬜ belum | `data/raw/ref_*.jpg` |
+| Foto acuan objek di lokasi target | ⬜ belum dipilih | kandidat: `data/raw/IMG_20261221_200310_211.jpg` (kotak di meja besi) |
 | `data/pairs.csv` | ⬜ belum | wajib diisi; `run_all.py` berhenti tanpa manifest |
 | ≥3 kasus gagal + analisis | ⬜ belum | tulis sendiri |
 | ≥5 responden | ⬜ belum | `scripts/survey.py` |
@@ -170,6 +171,57 @@ fallback yang lebih lambat. Hasil tetap valid.
 - Deep **tidak** menggantikan closed-form/Poisson/harmonization wajib.
 - Deep **tidak** masuk ablation.
 - Hasil deep baru bermakna setelah dipakai pada foto asli + GT alpha sendiri.
+
+---
+
+## 2026-12-21 — Pengecekan data asli + penyesuaian audit
+
+### Apa yang dikerjakan
+
+- Cek read-only 20 file: 10 foto di `data/raw/` dan 10 frame NRP di
+  `data/frame pendamping/`. Semua JPEG valid (PIL verify + load, cv2 decode),
+  4608×3456, tidak ada duplikat SHA-256.
+- Audit EXIF: 20/20 file ber-EXIF utuh (INFINIX / Infinix X6876, Software
+  MediaTek Camera Application, `DateTimeOriginal = DateTimeDigitized = DateTime`
+  sesuai nama file, Orientation 1); tidak ada GPS; tidak ada tag edit.
+- Semua frame menunjukkan kertas bertuliskan NRP `5054241025` dan tanggal
+  `21/12/26` (terbaca). Placeholder NRP di `README.md`, `LOGBOOK.md`,
+  `HIPOTESIS.md`, `AI_DECLARATION.md`, dan `docs/PIPELINE_NOTEBOOK_DRAFT.md`
+  diisi `5054241025`.
+- `src/config.py`: tambah path `FRAMES = data/frame pendamping`.
+  `experiment.audit_data()` sekarang memindai `data/raw/` + `data/frame pendamping/`,
+  menambah kolom `folder` dan `is_frame` di `data_audit.csv`, dan melaporkan
+  jumlah file per folder di `data_audit.md`.
+- `utils.exif_summary()`: buang padding `\x00` pada `Make`/`Model` agar tabel
+  audit bersih.
+- `README.md`, `data/README.md`, dan `docs/PIPELINE_NOTEBOOK_DRAFT.md`
+  diselaraskan dengan lokasi frame dan status data.
+
+### Temuan teknis (bukan analisis hasil)
+
+| Hal | Temuan |
+|---|---|
+| Jumlah | 10 raw + 10 frame; semua EXIF utuh |
+| Sesi | Pagi outdoor 11:23–11:40 WIB (4 foto); malam indoor 19:16–20:03 WIB (6 foto) |
+| Pasangan frame | 8 frame diambil setelah foto (9–191 detik); 2 frame diambil lebih dulu (~5 menit): `IMG_20261221_195422_936.jpg` dan `IMG_20261221_195451_651.jpg` untuk foto 19:59:50 dan 20:00:01; isi scene cocok |
+| Kandidat objek bertepi halus | `IMG_20261221_191610_481.jpg` (anggrek; pot menyentuh tepi bawah frame) dan `IMG_20261221_192453_615.jpg` (bulu; ujung kiri terpotong tepi frame) |
+| Kandidat pasangan alami | `IMG_20261221_195950_458.jpg` (kotak di meja kayu) ↔ `IMG_20261221_200001_894.jpg` (meja kayu kosong); `IMG_20261221_200310_211.jpg` (kotak di meja besi) ↔ `IMG_20261221_200224_414.jpg` (meja besi kosong) |
+| Kandidat foto acuan | `IMG_20261221_200310_211.jpg` (kotak di lokasi target = meja besi), BG `IMG_20261221_200224_414.jpg` |
+| Catatan kualitas | `IMG_20261221_200001_894.jpg` dan `IMG_20261221_112920_256.jpg` berdetail rendah/lembut (cocok sebagai BG, bukan objek utama) |
+| Beda pencahayaan | Tersedia lintas sesi (pagi outdoor vs malam indoor); pasangan alami di atas diambil di sesi yang sama sehingga pencahayaannya mirip — pilih pasangan lintas sesi untuk syarat "perbedaan pencahayaan nyata" |
+| Belum ada | mask, trimap, GT alpha crop 200×200, `pairs.csv`, survei |
+
+### Keputusan
+
+- File frame tetap di `data/frame pendamping/` (tidak dipindah); audit dan
+  dokumentasi yang menyesuaikan.
+- Pipeline matting/compositing belum dijalankan pada data ini.
+
+### Verifikasi
+
+- `audit_data()` diuji dengan folder output diarahkan ke temp (tidak menulis ke
+  `outputs/` repo): 20 file (10 raw, 10 frame), EXIF 20/20, tidak ada `ext_`.
+- Belum ada run `run.py`/`run_all.py` untuk matting/compositing.
 
 ---
 

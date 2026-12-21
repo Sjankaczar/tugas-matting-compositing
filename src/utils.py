@@ -174,8 +174,8 @@ def exif_summary(path: os.PathLike) -> dict:
             if exif:
                 out["has_exif"] = True
                 tags = {ExifTags.TAGS.get(k, k): v for k, v in exif.items()}
-                out["make"] = str(tags.get("Make", ""))[:40]
-                out["model"] = str(tags.get("Model", ""))[:40]
+                out["make"] = str(tags.get("Make", "")).replace("\x00", "").strip()[:40]
+                out["model"] = str(tags.get("Model", "")).replace("\x00", "").strip()[:40]
                 out["datetime_original"] = str(
                     tags.get("DateTimeOriginal") or tags.get("DateTime") or ""
                 )
