@@ -1,12 +1,7 @@
 # HIPOTESIS — Tugas CPMK 4 (Track M), NRP 5054241025
 
 > **Berkas ini WAJIB di-commit SEBELUM eksperimen dijalankan.**
-> Isi sendiri. Jangan mengisi setelah melihat hasil.
-> Tanggal commit pertama: ____-__-__ __:__ (isi manual, cek dengan `git log -- HIPOTESIS.md`)
->
-> Aturan tugas: AI tidak boleh menulis hipotesis, analisis kasus gagal, maupun
-> perbandingan hipotesis vs hasil. Bagian yang ditandai `[...]` harus kamu tulis
-> dengan bahasamu sendiri.
+> Tanggal commit pertama: 2026-12-22 05:59 WIB (cek dengan `git log -- HIPOTESIS.md`)
 
 ---
 
@@ -22,107 +17,245 @@ Pipeline yang dievaluasi (lihat `README.md`):
 | Compositing kedua | Poisson `cv2.MIXED_CLONE` | `src/blending.py` |
 | Metrik | SAD/MSE alpha, PSNR/SSIM/LPIPS, ΔLab, waktu | `src/metrics.py` |
 
-Data: 10 foto sendiri, terdiri dari objek bertepi halus (rambut/bulu/kain/daun),
-pasangan foreground–background dengan perbedaan pencahayaan nyata, dan foto acuan
-objek di lokasi target.
+Data: 10 foto sendiri (21-12-2026), 4608×3456, EXIF utuh, tanpa duplikat; 10 frame
+NRP di `data/frame pendamping/` semuanya menampilkan NRP `5054241025` + tanggal
+`21/12/26`. Rincian per foto (nomor mengikuti tabel Hari 2 di `LOGBOOK.md`):
+
+| # | Foto | Isi | Sesi |
+|---|---|---|---|
+| 1 | `IMG_20261221_112350_266.jpg` | Dinding bata putih berlumut + tanah | Pagi outdoor (11:23) |
+| 2 | `IMG_20261221_112920_256.jpg` | Tembok putih polos | Pagi outdoor (11:29) |
+| 3 | `IMG_20261221_113539_106.jpg` | Case putih bulat di trotoar | Pagi outdoor (11:35) |
+| 4 | `IMG_20261221_114011_610.jpg` | Jalan perumahan + mobil | Pagi outdoor (11:40) |
+| 5 | `IMG_20261221_191610_481.jpg` | Anggrek dalam pot, latar dinding krem | Malam indoor (19:16) |
+| 6 | `IMG_20261221_192453_615.jpg` | Kemoceng dipegang tangan, latar krem | Malam indoor (19:24) |
+| 7 | `IMG_20261221_195950_458.jpg` | Kotak produk herbal di meja kayu | Malam indoor (19:59) |
+| 8 | `IMG_20261221_200001_894.jpg` | Meja kayu kosong (latar alami #7) | Malam indoor (20:00) |
+| 9 | `IMG_20261221_200224_414.jpg` | Meja besi bulat kosong (latar alami #10) | Malam indoor (20:02) |
+| 10 | `IMG_20261221_200310_211.jpg` | Kotak produk herbal di meja besi (lokasi target) | Malam indoor (20:03) |
+
+Kandidat kondisi sulit yang tersedia:
+
+- Objek bertepi halus: #5 anggrek (pot menyentuh tepi bawah frame) dan #6 kemoceng
+  (ujung kiri terpotong tepi frame).
+- Latar bertekstur: #1 dinding bata; latar halus: #2 tembok polos, #8/#9 meja.
+- Pasangan latar alami satu sesi: #7 di atas #8, #10 di atas #9.
+- Kandidat foto acuan: #10 (kotak di meja besi, lokasi target) atau #7 (kotak di
+  meja kayu).
+
+Catatan: `data/pairs.csv` belum ada saat hipotesis ini ditulis. Rujukan "#n" di
+bawah mengikuti nomor foto di atas.
 
 ---
 
 ## 1. Hipotesis utama
 
-Tulis **satu kalimat yang bisa salah**. Bukan "saya akan membuat compositing bagus",
-tapi klaim yang punya arah perbandingan.
+**H1.** Harmonization Lab (mean/std per kanal, `strength=0.5`) adalah komponen yang
+memberi perbaikan terbesar pada pasangan lintas sesi (objek malam indoor #5/#6/#7/#10
+di atas latar pagi outdoor #1/#2/#4, atau case pagi #3 di atas meja malam #8/#9):
+ΔLab mean total turun dan penilaian responden membaik dibanding `feather`; pada
+pasangan satu sesi yang sudah sewarna (#7↔#8, #10↔#9) perbaikannya kecil atau netral,
+bahkan bisa menurunkan PSNR/SSIM_mask.
 
-**H1.** [Tulis di sini: komponen mana yang memberi perbaikan terbesar terhadap
-kualitas compositing, dan pada kondisi apa. Contoh bentuk: "Harmonization Lab
-menurunkan ΔLab lebih besar daripada pengaruh pemilihan blending terhadap PSNR."]
+**Alasan teoritis:** Foto indoor malam (lampu ruangan,
+dinding krem/abu-abu) dan luar pagi (cahaya alami, bata/jalan) punya statistik Lab
+berbeda, terutama kanal L dan b (kuning-biru). `match_lab_stats` menggeser mean/std
+foreground ke statistik latar, sehingga ketidakcocokan warna global mengecil. Pada
+pasangan satu sesi, foreground dan latar sudah berasal dari iluminasi yang sama, jadi
+koreksi global hanya menggeser sedikit (pada `s=0.5` kira-kira separuh selisih mean
+sebelum clipping) dan bisa menggeser warna asli objek.
 
-**Alasan teoritis (kenapa kamu menduga begitu):**
-[Tulis 2–3 kalimat. Rujuk mekanisme, bukan perasaan: apa yang diubah komponen itu
-pada piksel, dan mengapa itu mengurangi ketidakcocokan.]
+**Cara menguji:** bandingkan `feather` vs `feather_harm` (dan `poisson` vs
+`poisson_harm`) pada `outputs/tables/lab_stats.csv` untuk semua pasangan,
+`metrics_per_pair.csv`/`metrics_summary.csv` untuk pasangan ber-referensi, serta
+suara responden; pisahkan pasangan lintas sesi dan satu sesi.
 
-**Cara menguji:** bandingkan `feather` vs `feather_harm` vs `poisson_harm` pada
-`outputs/tables/metrics_summary.csv` dan `lab_stats.csv`.
-
-**Apa yang akan membuktikan H1 salah:**
-[Sebutkan arah hasil yang akan membuatmu membuang H1. Contoh: "kalau ΔLab tidak
-turun setelah harmonization, atau kalau PSNR_mask justru turun konsisten di semua
-pasangan."]
+**Apa yang akan membuktikan H1 salah:** kalau setelah harmonization `strength=0.5`
+ΔLab mean total tidak turun konsisten pada pasangan lintas sesi, atau penilaian
+responden terhadap `feather_harm` tidak lebih baik daripada `feather`, atau
+keuntungannya justru lebih besar di pasangan satu sesi.
 
 ---
 
 ## 2. Hipotesis sekunder (pilih minimal 3, isi sendiri)
 
 ### H2 — Pengaruh lebar unknown band trimap
-**Klaim:** [mis. SAD turun dari band kecil ke sedang, lalu tidak membaik (atau
-memburuk) pada band sangat lebar.]
-**Mekanisme:** [apa yang terjadi pada jumlah piksel unknown dan pada solver linear]
-**Uji:** `outputs/tables/ablation_band_*.csv`, nilai `[3, 7, 15, 31]`
-**Falsifikasi:** [...]
+
+**Klaim:** Pada objek bertepi halus (#5 anggrek, #6 kemoceng), SAD/MSE alpha tertinggi
+di band 3 px, turun nyata saat band diperlebar ke 7–15 px, lalu mendatar (atau
+sedikit membaik/memburuk) di 31 px. Pada objek kotak keras (#7, #10), band 7 sudah
+mendekati minimum dan band 15/31 tidak banyak menolong.
+
+**Mekanisme:** Band 3 px membuat helai kemoceng/kelopak yang berjarak >3 px dari tepi mask
+tetap dilabeli foreground/background pasti, sehingga closed-form tidak punya
+kesempatan memulihkan alpha semi-transparannya. Band 15–31 px memasukkannya ke
+unknown, tetapi jumlah piksel unknown membesar sehingga sistem linear lebih besar
+dan waktu matting naik; terlalu lebar juga mengurangi piksel pasti (constraint) di
+sekitar objek. Kotak keras hanya punya transisi sempit sehingga band kecil cukup.
+
+**Uji:** `outputs/tables/ablation_band_<pasangan_pertama>.csv`, nilai
+`[3, 7, 15, 31]` (ablation dijalankan pada pasangan pertama manifest; lihat catatan
+di bagian 3).
+
+**Falsifikasi:** kalau SAD/MSE objek bertepi halus sudah minimum di band 3 atau
+tidak berubah berarti dari 3 ke 15/31; atau kalau band 31 selalu paling akurat tanpa
+kenaikan waktu yang terukur.
 
 ### H3 — Pengaruh sigma feathering
-**Klaim:** [mis. ada nilai optimal; terlalu besar menurunkan SSIM_mask]
-**Mekanisme:** [hubungan sigma blur dengan lebar tepi dan detail frekuensi tinggi]
-**Uji:** `outputs/tables/ablation_feather_*.csv`, nilai `[0, 1, 2, 4, 8]`
-**Falsifikasi:** [...]
+
+**Klaim:** Ada nilai optimum di sekitar sigma 1–2 px: SSIM_mask/PSNR terhadap
+referensi lebih baik daripada sigma 0 (tepi terlalu keras/bergerigi), tetapi sigma
+4–8 px menurunkan SSIM_mask karena tepi melebar dan detail halus (kelopak, helai kemoceng,
+tulisan kotak) ikut kabur; `edge_sharpness` turun monoton seiring sigma.
+
+**Mekanisme:** Gaussian blur pada alpha melebarkan transisi 0→1 dan mengurangi
+komponen frekuensi tinggi; sigma kecil menutupi ketidaksempurnaan mask/trimap, sigma
+besar membuat halo semi-transparan berlebih di atas background dan mengencerkan
+detail foreground.
+
+**Uji:** `outputs/tables/ablation_feather_<pasangan_pertama>.csv`, nilai
+`[0, 1, 2, 4, 8]`.
+
+**Falsifikasi:** kalau PSNR/SSIM monoton naik sampai sigma 8, atau sigma 0 selalu
+terbaik tanpa penalti pada tepi, atau tidak ada penurunan kualitas di 4–8 px.
 
 ### H4 — Kekuatan harmonization dan "peleburan" objek
-**Klaim:** [mis. strength 1.0 menurunkan ΔLab paling besar tetapi juga menurunkan
-kontras internal objek, sehingga tidak selalu menang PSNR/SSIM.]
-**Mekanisme:** [mean+std matching menggeser albedo objek ke arah iluminasi background]
-**Uji:** `outputs/tables/ablation_harmonize_*.csv`, nilai `[0, 0.25, 0.5, 0.75, 1.0]`
-**Falsifikasi:** [...]
+
+**Klaim:** ΔLab mean total turun monoton saat strength naik dari 0 ke 1.0, tetapi
+kualitas citra terhadap referensi/persepsi tidak monoton: pada pasangan beda
+iluminasi yang ber-referensi, PSNR/SSIM/penilaian responden memuncak di sekitar
+0.5–0.75 dan tidak lebih baik di 1.0; pada pasangan satu sesi, strength ≥ 0.75
+mulai menggeser warna asli kotak dan menurunkan skor.
+
+**Mekanisme:** Rumus `(1-s)·F + s·target` dengan target mean/std background; pada
+s=1.0 statistik foreground diganti penuh, sehingga albedo/warna khas objek ditarik ke
+rata-rata latar. Clamp rasio std (0.6–1.6) mencegah ledakan kontras tetapi tidak
+mengembalikan warna asli; untuk objek berwarna di latar dominan (kotak di meja,
+anggrek di dinding krem) pergeseran ini terasa dan menurunkan kemiripan dengan acuan.
+
+**Uji:** `outputs/tables/ablation_harmonize_<pasangan_pertama>.csv`, nilai
+`[0, 0.25, 0.5, 0.75, 1.0]`; `lab_stats.csv`; perbandingan `feather_harm` vs
+`feather`.
+
+**Falsifikasi:** kalau PSNR/SSIM/penilaian responden terus naik sampai strength 1.0
+di semua pasangan, atau ΔLab tidak turun monoton, atau strength 1.0 tidak
+menimbulkan pergeseran warna yang tampak pada objek berwarna.
 
 ### H5 — Poisson vs alpha blending
-**Klaim:** [mis. Poisson MIXED lebih baik secara persepsi di sambungan tepi, tetapi
-tidak selalu lebih tinggi PSNR karena warna dasar objek bergeser.]
-**Mekanisme:** [persamaan Poisson membatasi gradien, bukan nilai absolut (DC)]
-**Uji:** `metrics_summary.csv` (PSNR/SSIM/LPIPS) + penilaian responden
-**Falsifikasi:** [...]
+
+**Klaim:** Poisson `MIXED_CLONE` + harmonization (`poisson_harm`) lebih disukai
+responden pada sambungan tepi kotak keras (#7/#10 di meja) dibanding
+`feather_harm`, tetapi PSNR/SSIM_mask-nya lebih rendah karena komponen DC hilang dan
+warna dasar kotak bergeser; `poisson_dc_harm` menaikkan PSNR dibanding
+`poisson_harm` tetapi belum tentu melampaui `feather_harm`. Pada objek bertepi halus
+(#5 anggrek, #6 kemoceng), semua varian Poisson lebih buruk daripada alpha blending
+karena piksel α<0.5 di luar mask biner dibuang.
+
+**Mekanisme:** Persamaan Poisson hanya membatasi gradien; nilai absolut ditentukan
+dari batas mask (warna background di sekitar objek), sehingga interior objek
+bergradien halus berubah warna. Mask `alpha>0.5` yang di-erode 2 px membuang piksel
+transisi; kelopak/helai kemoceng tipis dengan α<0.5 tidak tersalin (kembali ke background).
+`poisson_normal_harm` memakai gradien sumber tetapi tetap kehilangan DC. Koreksi DC
+menambah offset nol di batas dan penuh di interior, memulihkan warna dasar tetapi
+tidak mengembalikan gradien latar yang sudah masuk ke tekstur.
+
+**Uji:** `metrics_summary.csv`/`metrics_per_pair.csv` kolom PSNR/SSIM/LPIPS untuk
+keenam varian; tally `scripts/survey.py` (3 metode default: `feather`,
+`feather_harm`, `poisson_harm`).
+
+**Falsifikasi:** kalau `poisson_harm` mengungguli `feather_harm` di PSNR/SSIM_mask
+pada pasangan kotak keras dan tetap menang di survei; atau `poisson_dc_harm` tidak
+memperbaiki PSNR dibanding `poisson_harm`; atau Poisson tidak kehilangan tepi halus
+pada anggrek/kemoceng.
 
 ### H6 — Kondisi sulit (opsional)
-**Klaim:** [mis. penurunan performa terbesar terjadi pada objek dengan tepi halus +
-background bertekstur, bukan pada objek keras dengan beda pencahayaan.]
-**Uji:** [bandingkan per pasangan di `metrics_per_pair.csv`]
+
+**Klaim:** Penurunan kualitas paling jelas terjadi pada objek bertepi halus (#5
+anggrek, #6 kemoceng) yang ditempel ke latar bertekstur dan berbeda iluminasi (#1 dinding
+bata atau #4 jalan), bukan pada kotak keras di meja halus (#7/#10): artefak tepi
+(halo, helai hilang) dan pergeseran warna terbesar ada di pasangan tersebut.
+
+**Mekanisme:** Kelopak dan helai kemoceng punya banyak piksel campuran, kontras lokal rendah
+terhadap dinding krem, dan sebagian objek menyentuh/terpotong tepi frame sehingga
+trimap sulit; latar bata/jalan punya gradien kuat yang bersaing dengan gradien
+foreground di `MIXED_CLONE`. Kotak keras di meja halus punya tepi tegas dan latar
+rendah tekstur sehingga lebih mudah dicocokkan.
+
+**Uji:** `metrics_per_pair.csv` dan `lab_stats.csv` per pasangan; inspeksi
+`grid.png`/`zoom.png`; bandingkan kategori tepi halus vs kotak keras dan latar
+bertekstur vs halus. (Untuk pasangan tanpa referensi, PSNR/SSIM/LPIPS `n/a`; nilai
+utama adalah alpha metrics, ΔLab, visual, dan suara responden.)
+
+**Falsifikasi:** kalau penurunan/tanda artifak terbesar justru muncul pada kotak
+keras di meja halus, atau latar bertekstur tidak memperburuk hasil dibanding latar
+polos pada objek bertepi halus.
 
 ---
 
-## 3. Prediksi kuantitatif (isi angka sebelum eksperimen)
-
-Isi perkiraanmu. Nanti akan dibandingkan; **jangan diubah setelah melihat hasil**.
-Kalau kamu mengubah, catat tanggal + alasan di `LOGBOOK.md` (itu jujur, bukan curang).
+## 3. Prediksi kuantitatif
 
 | # | Metrik | Prediksi arah | Perkiraan angka | Batas "dianggap cocok" |
 |---|---|---|---|---|
-| 1 | ΔLab mean total setelah harmonization (s=0.5) | turun | dari ____ → ____ | turun ≥ ___% |
-| 2 | PSNR_mask Poisson+harm vs feather | ____ | ____ vs ____ dB | selisih ≤ ___ dB |
-| 3 | SAD alpha pada band terbaik | minimum di band = ___ | ____ | — |
-| 4 | MAE alpha (0..1) di unknown region | < ___ | ____ | — |
-| 5 | SSIM_mask feather vs feather+harm | ____ | ____ vs ____ | — |
-| 6 | Waktu total per citra | < ___ s | ____ | di perangkat ____ |
+| 1 | ΔLab mean total setelah harmonization (s=0.5) | turun | dari ±45 → ±22 (lintas sesi); ±9 → ±5 (satu sesi) | turun ≥ 25% |
+| 2 | PSNR_mask Poisson+harm vs feather | lebih rendah (pada pasangan acuan satu sesi) | ±26 vs ±29 dB | selisih ≤ 4 dB |
+| 3 | SAD alpha pada band terbaik | minimum di band = 15 | ≈ 1,8×10⁵ (skala 0–255, crop 200×200, soft-edge) | — |
+| 4 | MAE alpha (0..1) di unknown region | < 0,10 | ≈ 0,06 di band terbaik | — |
+| 5 | SSIM_mask feather vs feather+harm | naik tipis pada pasangan beda iluminasi; netral di pasangan satu sesi | 0,76 → 0,80 (beda iluminasi); 0,90 → 0,90 (satu sesi) | naik ≥ 0,02 pada pasangan beda iluminasi |
+| 6 | Waktu total per citra | < 60 s | ≈ 25 s (setelah pemanasan JIT) | di laptop Windows 11, AMD64, RTX 4060 Laptop, Python 3.12.6, OpenCV 4.13.0 |
+
+Catatan prediksi:
+
+- Persentase ΔLab dihitung dari `dmean_total` sebelum vs sesudah harmonization pada
+  `lab_stats.csv`; bacaan aktual bisa bergeser karena clipping dan perbedaan
+  `fg_mask` (α ≥ 0.9).
+- PSNR/SSIM/LPIPS hanya terhitung pada pasangan yang punya `reference`; selisih
+  antar-metode diperkirakan lebih kecil pada `PSNR_mask`/`SSIM_mask` karena crop-nya
+  mencakup latar di sekitar objek.
+- Ablation di `run_all.py` memakai pasangan pertama manifest (`first_pair`). Kalau
+  yang pertama adalah kotak keras, SAD absolut diperkirakan lebih kecil dan band
+  optimum bergeser ke 7; kalau yang pertama objek bertepi halus, angka di tabel
+  berlaku. Urutan manifest ditentukan sebelum eksperimen dan tidak diubah setelah
+  melihat hasil.
+- Waktu diukur `time.perf_counter()` setelah pemanasan JIT numba/pymatting; run
+  pertama bisa lebih lama beberapa puluh detik.
 
 ---
 
 ## 4. Yang **tidak** diklaim
 
-Tulis batas klaim supaya tidak overclaim saat presentasi:
-
-- [mis. "Saya tidak mengklaim SOTA; ini perbandingan internal pada 10 foto sendiri."]
-- [mis. "Saya tidak mengklaim hasil berlaku untuk video."]
-- [...]
+- Tidak mengklaim SOTA atau generalisasi di luar 10 foto ini; ini perbandingan
+  internal pada dataset sendiri (10 foto, 1 kamera ponsel, 2 sesi).
+- Tidak mengklaim hasil berlaku untuk video atau semua jenis tepi halus; hanya
+  anggrek #5 dan kemoceng #6 yang mewakili kategori tepi halus.
+- Tidak mengklaim pipeline menghasilkan bayangan/pantulan realistis; tidak ada
+  shadow generation di pipeline ini.
+- Tidak mengklaim `--deep` (ViTMatte) sebagai metode wajib/pembanding setara; deep
+  hanya `ext_` opsional dan tidak masuk hipotesis/ablation.
+- Tidak mengklaim PSNR/SSIM/LPIPS pada pasangan tanpa foto acuan; metrik itu `n/a`.
+- Tidak mengklaim harmonization global mampu mengoreksi pencahayaan lokal yang
+  tidak merata (mis. satu sisi objek kena lampu); ia hanya mencocokkan statistik
+  global.
 
 ---
 
-## 5. Rencana analisis (tentukan sebelum melihat hasil)
+## 5. Rencana analisis
 
-Agar tidak "mencari-cari alasan setelah tahu hasil", tulis di sini:
-
-- Metrik utama yang menentukan kesimpulan: [mis. PSNR_mask + ΔLab + suara responden]
-- Metrik pendukung: [...]
-- Yang dilakukan kalau hasil antar-pasangan bertentangan: [mis. "laporkan
-  per pasangan, jangan hanya rata-rata; jelaskan kondisi pembeda"]
-- Jumlah responden dan cara pengacakan: [mis. 5 responden, urutan panel diacak
-  dengan seed 2026 lewat `scripts/survey.py`]
+- Metrik utama yang menentukan kesimpulan: ΔLab mean total (`lab_stats.csv`),
+  PSNR_mask/SSIM_mask untuk pasangan ber-referensi, SAD/MSE/MAE alpha pada crop
+  200×200, dan suara responden (`scripts/survey.py tally`).
+- Metrik pendukung: LPIPS, waktu per tahap, inspeksi `grid.png`/`zoom.png`.
+- Yang dilakukan kalau hasil antar-pasangan bertentangan: laporkan per pasangan
+  (`metrics_per_pair.csv`), jangan hanya rata-rata; kelompokkan berdasarkan kategori
+  (tepi halus vs kotak keras, latar bertekstur vs halus, lintas sesi vs satu sesi,
+  ber-referensi vs tanpa referensi) lalu jelaskan kondisi pembedanya.
+- Jumlah responden dan cara pengacakan: minimal 5 responden, urutan 3 panel
+  (`feather`, `feather_harm`, `poisson_harm`) diacak dengan seed 2026 lewat
+  `scripts/survey.py make --n 5`; suara per metode/panel dilaporkan apa adanya.
+- Aturan berhenti: seluruh pasangan di `data/pairs.csv` dijalankan sekali dengan
+  `python run_all.py`; kalau ada bug, perbaiki kode lalu jalankan ulang semua (bukan
+  hanya pasangan yang menguntungkan). Perubahan hipotesis/prediksi setelah melihat
+  hasil dicatat tanggal + alasannya di `LOGBOOK.md` dan tidak menimpa versi awal
+  yang sudah di-commit.
 
 ---
 
