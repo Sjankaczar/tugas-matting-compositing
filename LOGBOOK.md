@@ -203,7 +203,7 @@ fallback yang lebih lambat. Hasil tetap valid.
 |---|---|
 | Jumlah | 10 raw + 10 frame; semua EXIF utuh |
 | Sesi | Pagi outdoor 11:23–11:40 WIB (4 foto); malam indoor 19:16–20:03 WIB (6 foto) |
-| Pasangan frame | 8 frame diambil setelah foto (9–191 detik); 2 frame diambil lebih dulu (~5 menit): `IMG_20261221_195422_936.jpg` dan `IMG_20261221_195451_651.jpg` untuk foto 19:59:50 dan 20:00:01; isi scene cocok |
+| Pasangan frame | 8 frame diambil setelah foto (9–191 detik); 2 frame diambil lebih dulu (~5 menit): `IMG_20261221_195422_936.jpg` (meja kayu kosong, −339 dtk) untuk `IMG_20261221_200001_894.jpg` dan `IMG_20261221_195451_651.jpg` (kotak di meja kayu, −299 dtk) untuk `IMG_20261221_195950_458.jpg`; isi scene cocok |
 | Kandidat objek bertepi halus | `IMG_20261221_191610_481.jpg` (anggrek; pot menyentuh tepi bawah frame) dan `IMG_20261221_192453_615.jpg` (bulu; ujung kiri terpotong tepi frame) |
 | Kandidat pasangan alami | `IMG_20261221_195950_458.jpg` (kotak di meja kayu) ↔ `IMG_20261221_200001_894.jpg` (meja kayu kosong); `IMG_20261221_200310_211.jpg` (kotak di meja besi) ↔ `IMG_20261221_200224_414.jpg` (meja besi kosong) |
 | Kandidat foto acuan | `IMG_20261221_200310_211.jpg` (kotak di lokasi target = meja besi), BG `IMG_20261221_200224_414.jpg` |
@@ -225,36 +225,59 @@ fallback yang lebih lambat. Hasil tetap valid.
 
 ---
 
-## ____-__-__ — Hari 2: pengambilan data
+## 2026-12-21 — Hari 2: pengambilan data
 
 ### Foto yang diambil
 
 | # | Nama file | Objek | Lokasi | Kondisi cahaya | Frame NRP? | EXIF terbaca? | Catatan |
 |---|---|---|---|---|---|---|---|
-| 1 | | | | | | | |
-| 2 | | | | | | | |
-| 3 | | | | | | | |
-| 4 | | | | | | | |
-| 5 | | | | | | | |
-| 6 | | | | | | | |
-| 7 | | | | | | | |
-| 8 | | | | | | | |
-| 9 | | | | | | | |
-| 10 | | | | | | | |
+| 1 | `IMG_20261221_112350_266.jpg` | Dinding bata putih berlumut + tanah di bawahnya | Outdoor, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_112701_701.jpg` (+191 dtk) | Ya | Permukaan bertekstur; frame diambil 3 mnt 11 dtk setelah foto |
+| 2 | `IMG_20261221_112920_256.jpg` | Tembok/dinding putih polos | Outdoor, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_112931_161.jpg` (+11 dtk) | Ya | Detail rendah/lembut; kandidat background |
+| 3 | `IMG_20261221_113539_106.jpg` | Case/kotak putih bulat (seperti case TWS) di lantai | Outdoor, trotoar dekat tembok, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_113604_961.jpg` (+25 dtk) | Ya | Ada daun kering di sekitar objek |
+| 4 | `IMG_20261221_114011_610.jpg` | Jalan perumahan + mobil putih di kejauhan | Outdoor, jalan, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_114033_426.jpg` (+22 dtk) | Ya | Pemandangan jalan; tanpa objek utama dekat |
+| 5 | `IMG_20261221_191610_481.jpg` | Bunga anggrek dalam pot | Indoor, latar dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_191638_231.jpg` (+28 dtk) | Ya | Kandidat objek bertepi halus (kelopak); pot menyentuh tepi bawah frame |
+| 6 | `IMG_20261221_192453_615.jpg` | Bulu hias (dipegang tangan) | Indoor, latar dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_192530_606.jpg` (+37 dtk) | Ya | Kandidat objek bertepi halus; ujung kiri terpotong tepi frame |
+| 7 | `IMG_20261221_195950_458.jpg` | Kotak produk herbal bertulisan 祖大夫 | Indoor, meja kayu + dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_195451_651.jpg` (−299 dtk, frame diambil lebih dulu) | Ya | Objek kotak; pasangan alami dengan foto #8 |
+| 8 | `IMG_20261221_200001_894.jpg` | Meja kayu kosong (tanpa objek) | Indoor, meja kayu + dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_195422_936.jpg` (−339 dtk, frame diambil lebih dulu) | Ya | Kandidat background / pasangan alami foto #7; detail rendah/lembut |
+| 9 | `IMG_20261221_200224_414.jpg` | Meja besi bulat kosong | Indoor, meja besi + dinding abu-abu | Malam, lampu ruangan | Ya — `IMG_20261221_200236_067.jpg` (+12 dtk) | Ya | Kandidat background untuk foto acuan (#10) |
+| 10 | `IMG_20261221_200310_211.jpg` | Kotak produk herbal bertulisan 祖大夫 di atas meja besi | Indoor, meja besi + dinding abu-abu | Malam, lampu ruangan | Ya — `IMG_20261221_200319_738.jpg` (+9 dtk) | Ya | Kandidat foto acuan (objek di lokasi target); pasangan alami dengan foto #9 |
 
-Cek EXIF setelah copy:
+Semua foto: JPEG valid 4608×3456, EXIF utuh (INFINIX / Infinix X6876,
+MediaTek Camera Application, `DateTimeOriginal = DateTimeDigitized = DateTime`
+sesuai nama file, Orientation 1, tanpa GPS/tag edit), tidak ada duplikat SHA-256.
+Semua frame menampilkan kertas bertulis NRP `5054241025` dan tanggal `21/12/26`.
+
+Ringkasan komposisi data:
+
+- Objek bertepi halus (≥2): #5 anggrek, #6 bulu hias.
+- Pasangan background alami: #7 ↔ #8 (kotak di meja kayu ↔ meja kayu kosong);
+  #10 ↔ #9 (kotak di meja besi ↔ meja besi kosong).
+- Calon foto acuan: #10 (kotak di meja besi), dengan BG #9.
+- Dua sesi pencahayaan berbeda: #1–#4 pagi outdoor, #5–#10 malam indoor.
+
+Cek EXIF setelah copy (tidak menjalankan matting/compositing):
 
 ```powershell
-python run_all.py --quick --no-ablation   # menulis outputs/tables/data_audit.csv
+python -c "from src import experiment; experiment.audit_data()"   # menulis outputs/tables/data_audit.csv + .md
 ```
+
+Catatan: `python run_all.py` juga menjalankan audit di akhir, tetapi baru bisa
+jalan setelah `data/pairs.csv` ada. Audit 20 file di atas sudah dicek sebelum
+manifest dibuat dengan mengarahkan output ke folder temp (lihat entri
+2026-12-21 di atas).
 
 ### Masalah saat pengambilan
 
-[ISI: foto blur, bayangan tidak diinginkan, izin orang, cuaca, dsb.]
+[ISI — tulis sendiri: foto blur, bayangan tidak diinginkan, izin orang, cuaca, kendala memegang kertas NRP, dsb.]
+
+Temuan faktual dari cek file (bukan penilaian pengalaman): dua frame diambil
+lebih dulu (~5 menit sebelum foto), yaitu frame untuk foto #7 dan #8; objek
+pada foto #5 menyentuh tepi bawah dan objek pada foto #6 terpotong tepi kiri;
+foto #2 dan #8 berdetail rendah/lembut.
 
 ### Keputusan
 
-[ISI: foto mana yang diulang, kenapa.]
+[ISI — tulis sendiri: foto mana yang diulang/dipertahankan, kenapa.]
 
 ---
 
