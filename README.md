@@ -9,18 +9,17 @@
 | **D2 = 2** | 2 mod 3 = 2 | Blending kedua: **Poisson `cv2.MIXED_CLONE`** |
 | **D3 = 0** | 0 mod 2 = 0 | **Closed-form matting** (pymatting) + **trimap buatan sendiri** |
 
-Metode yang **wajib** ada dan sudah diimplementasikan di repo ini:
+Metode yang **wajib** ada dalam pipeline notebook:
 
-1. Ekstraksi alpha matte dengan **closed-form matting** (`src/matting.py`).
-2. **Alpha blending + feathering** sebagai baseline (`src/blending.py`).
-3. **Harmonization** dengan mencocokkan **mean dan std per kanal Lab** (`src/harmonize.py`).
-4. **Poisson blending `cv2.MIXED_CLONE`** sebagai metode pembanding kedua (`src/blending.py`).
+1. Ekstraksi alpha matte dengan **closed-form matting**.
+2. **Alpha blending + feathering** sebagai baseline.
+3. **Harmonization** dengan mencocokkan **mean dan std per kanal Lab**.
+4. **Poisson blending `cv2.MIXED_CLONE`** sebagai metode pembanding kedua.
 
 Opsional (tidak dinilai sebagai metode wajib): **ViTMatte-B sebagai pembanding
-alpha** lewat `--deep vitmatte` (`src/deep.py`). Hasilnya masuk tabel `ext_`
-terpisah dan tidak pernah menggantikan pipeline klasik.
+alpha** (ViTMatte). Jika dipakai, hasilnya dilaporkan terpisah dan tidak
+menggantikan pipeline klasik.
 
-Ringkasan spesifikasi tugas ada di `Ringkasan_Matting_Compositing_Inpainting_Tugas_CPMK4.md`,
 perbandingan pipeline modern (2024–2026) dan alasan pemilihan ada di
 [`docs/PIPELINE_COMPARISON.md`](docs/PIPELINE_COMPARISON.md).
 
@@ -30,43 +29,16 @@ perbandingan pipeline modern (2024–2026) dan alasan pemilihan ada di
 
 ```
 .
-├── run.py                     # demo satu citra (untuk live demo unseen input)
-├── run_all.py                 # reproduksi semua tabel + gambar dari manifest
 ├── requirements.txt
-├── data/
-│   ├── raw/                   # 10 foto asli (EXIF utuh)
-│   ├── frame pendamping/      # 10 foto frame NRP + tanggal (ikut diaudit)
-│   ├── masks/                 # mask biner foreground
-│   ├── trimaps/               # trimap buatan sendiri (opsional, 0/128/255)
-│   ├── gt_alpha/              # anotasi alpha manual (crop 200x200)
-│   ├── backgrounds/           # background target
-│   ├── survey/                # lembar & hasil penilaian responden
-│   ├── pairs.example.csv      # contoh manifest -> copy ke pairs.csv
-│   └── pairs.csv              # manifest eksperimen (kamu isi)
-├── src/
-│   ├── config.py              # path, seed, default parameter
-│   ├── utils.py               # I/O aman (Unicode), seed, audit EXIF
-│   ├── trimap.py              # trimap dari mask, GrabCut, validasi
-│   ├── matting.py             # closed-form (pymatting) + implementasi sendiri
-│   ├── harmonize.py           # mean/std Lab, laporan selisih statistik
-│   ├── blending.py            # placement, feather blend, Poisson (MIXED/NORMAL/perbaikan seam)
-│   ├── metrics.py             # SAD/MSE alpha, PSNR/SSIM/LPIPS, timer
-│   ├── pipeline.py            # orkestrasi 1 pasangan FG/BG
-│   ├── experiment.py          # tabel, ablation, audit data
-│   ├── deep.py                # pembanding ViTMatte opsional (ext_, default mati)
-│   └── figures.py             # grid, crop zoom, grafik ablation
-├── scripts/
-│   ├── convert_roboflow.py    # ekspor COCO-seg manual -> mask/GT alpha
-│   ├── refine_grey_alpha.py   # refine alpha area grey per piksel (kandidat)
-│   └── survey.py              # lembar penilaian acak + tally
-├── tests/test_smoke.py
+├── data/                    # foto, mask, trimap, anotasi, dan manifest
+├── scripts/                 # utilitas anotasi dan survei
 ├── docs/
-│   ├── PIPELINE_COMPARISON.md # riset pipeline 2024–2026 + rekomendasi
-│   └── DEMO_SCRIPT.md         # skenario live demo + antisipasi Q&A
-├── LOGBOOK.md                 # WAJIB diisi progresnya
-├── HIPOTESIS.md               # WAJIB ditulis SEBELUM eksperimen
-├── AI_DECLARATION.md          # WAJIB, termasuk 1 contoh saran AI yang salah
-└── outputs/                   # hasil (tidak di-commit)
+│   ├── Notebook.ipynb       # pipeline mandiri, jalankan sel berurutan
+│   ├── PIPELINE_NOTEBOOK_DRAFT.md
+│   └── PIPELINE_COMPARISON.md
+├── LOGBOOK.md
+├── HIPOTESIS.md
+└── AI_DECLARATION.md
 ```
 
 ---
@@ -85,7 +57,7 @@ Butuh Python 3.10+ (diuji di 3.12). API yang dipakai:
 - `pymatting.estimate_foreground_ml` → estimasi warna foreground (menghindari halo)
 - `cv2.seamlessClone(..., cv2.MIXED_CLONE)` → Poisson blending (Pérez et al., SIGGRAPH 2003)
 
-> Catatan: `run_all.py` pertama kali dijalankan akan lebih lambat beberapa detik
+> Catatan: notebook `docs/Notebook.ipynb` pertama kali dijalankan akan lebih lambat beberapa detik
 > karena numba/pymatting melakukan kompilasi JIT dan LPIPS mengunduh bobot
 > AlexNet (~233 MB, disimpan di cache torch — **jangan** di-commit).
 >
@@ -188,7 +160,7 @@ python scripts/survey.py make --n 5
 python scripts/survey.py tally
 ```
 
-`run_all.py` **tidak punya data cadangan**. Kalau `data/pairs.csv` belum ada,
+notebook `docs/Notebook.ipynb` **tidak punya data cadangan**. Kalau `data/pairs.csv` belum ada,
 perintah berhenti dengan pesan yang menyuruhmu membuat manifest dulu.
 
 Semua parameter yang mungkin diminta dosen saat demo ada di CLI:
@@ -206,7 +178,7 @@ Semua parameter yang mungkin diminta dosen saat demo ada di CLI:
 
 ---
 
-## 5. Output yang dihasilkan `run_all.py`
+## 5. Output yang dihasilkan notebook `docs/Notebook.ipynb`
 
 ```
 outputs/
@@ -323,7 +295,7 @@ desain yang harus kamu jelaskan, bukan disembunyikan.
 
 ## 7. Ablation (wajib ≥1 parameter, ≥4 nilai)
 
-`run_all.py` otomatis menjalankan tiga ablation:
+notebook `docs/Notebook.ipynb` otomatis menjalankan tiga ablation:
 
 1. **Lebar unknown band trimap** `[3, 7, 15, 31]` → SAD/MSE alpha, fraksi unknown, waktu matting.
 2. **Sigma feathering** `[0, 1, 2, 4, 8]` → PSNR/SSIM dan ketajaman tepi.
@@ -341,7 +313,7 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 ## 8. Reproducibility
 
 - Seluruh tabel/gambar dibuat oleh satu perintah: `python run_all.py`.
-- **Seed tetap** `2026` (`src/config.py`, dipasang oleh `utils.set_seed`).
+- **Seed tetap** `2026` (seed tetap `2026`, dipasang oleh helper notebook).
 - Tidak ada bobot model yang disimpan di repo; LPIPS mengunduh bobot AlexNet
   otomatis ke cache torch. Kalau butuh model lain, tulis skrip unduhnya, jangan commit bobotnya.
 - Citra diproses dengan batas `--max-side 1200` agar waktu dan memori dapat diprediksi.
@@ -389,9 +361,9 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 
 ### Pernyataan izin foto
 
-> _(isi setelah mengambil foto)_ Saya, …………… (NRP 5054241025), menyatakan bahwa seluruh
-> foto di `data/raw/` dipotret sendiri. Orang lain yang muncul di foto telah memberi
-> izin lisan/tertulis untuk digunakan dalam tugas ini: …………………………………………
+> Saya, Rafli Djanuar Anangsyah (NRP 5054241025), menyatakan bahwa seluruh
+> foto di `data/raw/` dipotret sendiri. Tidak ada orang lain yang muncul pada
+> foto yang saya potret
 
 ---
 
@@ -403,3 +375,6 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 - Reinhard et al. *Color Transfer between Images*. IEEE CG&A 2001 (dasar pencocokan mean/std Lab).
 - Perbandingan pipeline terbaru (SAM-based, diffusion matting, end-to-end compositing):
   lihat [`docs/PIPELINE_COMPARISON.md`](docs/PIPELINE_COMPARISON.md).
+
+
+

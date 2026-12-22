@@ -17,9 +17,9 @@ Aturan pengisian:
 | Komponen | Status | Bukti |
 |---|---|---|
 | Pemetaan digit NRP (D1=5, D2=2, D3=0) | ✅ selesai | bagian atas `README.md` |
-| Scaffold kode pipeline | ✅ selesai | `src/`, `run.py`, `run_all.py` |
+| Scaffold kode pipeline | ✅ selesai | notebook mandiri `docs/Notebook.ipynb` |
 | Uji otomatis (tanpa data tugas) | ✅ 15 tes lulus | `tests/test_smoke.py` (citra uji dibangkitkan di memori) |
-| Pembanding deep opsional (ViTMatte) | ✅ kode siap, default mati | `src/deep.py`, flag `--deep`, tabel `ext_` terpisah |
+| Pembanding deep opsional (ViTMatte) | ✅ kode siap, default mati | pembanding ViTMatte opsional pada pipeline lama (tidak dipakai di notebook) |
 | Ablation ≥4 nilai | ✅ 3 jenis ablation | `outputs/tables/ablation_*.csv` |
 | **10 foto asli + frame NRP** | ✅ selesai (21-12-2026) | 10 foto di `data/raw/` + 10 frame di `data/frame pendamping/`; EXIF utuh; audit memindai keduanya |
 | Dataset dicek (integritas + EXIF) | ✅ selesai (21-12-2026) | lihat entri LOGBOOK 2026-12-21 |
@@ -56,9 +56,9 @@ Aturan pengisian:
    bukan model diffusion/SAM. Alasan: metode wajib tugas memaksa closed-form;
    demo 50% butuh jalan di laptop dosen tanpa unduh bobot; gate K4 butuh kode yang
    bisa dijelaskan baris demi baris. Model 2026 tetap dibahas di slide sebagai pembanding.
-4. **Menulis scaffold repo**: `src/trimap.py`, `src/matting.py` (pymatting +
-   implementasi sendiri `cf_own`), `src/harmonize.py`, `src/blending.py`,
-   `src/metrics.py`, `src/pipeline.py`, `src/experiment.py`, `src/figures.py`,
+4. **Menulis scaffold repo**: modul trimap dan matting (pymatting +
+   implementasi sendiri `cf_own`), harmonization, blending,
+   metrik, pipeline, eksperimen, visualisasi,
    `run.py` (CLI demo satu citra), `run_all.py` (reproduksi semua tabel).
 5. **Uji otomatis** `tests/test_smoke.py` (12 tes). Citra uji dibangkitkan di
    memori oleh fixture (objek bertepi halus di atas layar hijau), jadi tes tidak
@@ -98,21 +98,6 @@ fallback yang lebih lambat. Hasil tetap valid.
   margin 3 px dijaga agar mask tidak menyentuh tepi gambar.
 - Harmonization default **0.5**, bukan 1.0 (alasan di tabel masalah di atas).
 
-### Langkah berikutnya (harus dikerjakan sendiri, bukan AI)
-
-1. Potret 10 foto objek + frame NRP (kertas NRP + tanggal) di lokasi yang sama.
-   Pastikan EXIF utuh: kirim file asli, bukan lewat WhatsApp/Telegram.
-2. Pastikan komposisi data memenuhi: ≥2 objek bertepi halus, ≥2 pasangan dengan
-   beda pencahayaan nyata, ≥1 foto acuan objek di lokasi target.
-3. Buat mask (dan trimap bila perlu), anotasi alpha di crop 200×200, lalu isi
-   `data/pairs.csv` (contoh format: `data/pairs.example.csv`).
-4. **Commit `HIPOTESIS.md` lebih dulu** sebelum menjalankan eksperimen final,
-   lalu cek `git log -- HIPOTESIS.md`.
-5. Jalankan `python run_all.py`, lalu tulis sendiri: interpretasi ablation,
-   ≥3 kasus gagal, perbandingan hipotesis vs hasil.
-6. Jalankan survei ≥5 responden, rekap dengan `python scripts/survey.py tally`.
-7. Rekam video ≤8 menit dan susun slide sesuai template IF.
-
 ---
 
 ## 2026-12-16 (revisi) — Data demo sintetis dihapus
@@ -121,7 +106,7 @@ fallback yang lebih lambat. Hasil tetap valid.
 
 - **Menghapus** `data/demo/` (2 scene sintetis), `scripts/make_demo_data.py`, dan
   seluruh isi `outputs/` yang dihasilkan dari data itu.
-- **Menghapus fallback**: `src/experiment.py::load_pairs` sekarang melempar
+- **Menghapus fallback**: fungsi pemuatan pasangan pada scaffold Python melempar
   `FileNotFoundError` bila `data/pairs.csv` belum ada. `run_all.py` menangkapnya
   dan berhenti dengan pesan yang menyuruh membuat manifest — tidak ada data
   cadangan yang dipakai diam-diam.
@@ -149,7 +134,7 @@ fallback yang lebih lambat. Hasil tetap valid.
 
 ### Apa yang dikerjakan
 
-- Menambah `src/deep.py`: wrapper ViTMatte-B/S (trimap-guided) sebagai
+- Menambah pembanding ViTMatte pada scaffold Python: wrapper ViTMatte-B/S (trimap-guided) sebagai
   **pembanding alpha** saja. Bobot diunduh ke cache Hugging Face hanya saat
   `--deep` dipakai; repo tidak menyimpan bobot.
 - `run.py`/`run_all.py` mendapat flag `--deep {none,vitmatte,vitmatte-small}`
@@ -190,7 +175,7 @@ fallback yang lebih lambat. Hasil tetap valid.
   `21/12/26` (terbaca). Placeholder NRP di `README.md`, `LOGBOOK.md`,
   `HIPOTESIS.md`, `AI_DECLARATION.md`, dan `docs/PIPELINE_NOTEBOOK_DRAFT.md`
   diisi `5054241025`.
-- `src/config.py`: tambah path `FRAMES = data/frame pendamping`.
+- Konfigurasi audit ditambah agar memindai `data/frame pendamping/`.
   `experiment.audit_data()` sekarang memindai `data/raw/` + `data/frame pendamping/`,
   menambah kolom `folder` dan `is_frame` di `data_audit.csv`, dan melaporkan
   jumlah file per folder di `data_audit.md`.
@@ -270,16 +255,16 @@ manifest dibuat dengan mengarahkan output ke folder temp (lihat entri
 
 ### Masalah saat pengambilan
 
-[ISI — tulis sendiri: foto blur, bayangan tidak diinginkan, izin orang, cuaca, kendala memegang kertas NRP, dsb.]
-
-Temuan faktual dari cek file (bukan penilaian pengalaman): dua frame diambil
-lebih dulu (~5 menit sebelum foto), yaitu frame untuk foto #7 dan #8; objek
-pada foto #5 menyentuh tepi bawah dan objek pada foto #6 terpotong tepi kiri;
-foto #2 dan #8 berdetail rendah/lembut.
+dua frame diambil lebih dulu (~5 menit sebelum foto), yaitu frame untuk foto #7
+dan #8. Hal itu terjadi karena perbedaan automatic contrast saat ada objek dan
+saat tidak ada objek, yang mengakibatkan perlu mengambil beberapa gambar lagi
+sebagai usaha mempertahankan kontras kedua foto tetap sama. Objek pada foto #5
+menyentuh tepi bawah dan objek pada foto #6 terpotong tepi kiri. Foto #2 dan #8
+berdetail rendah/lembut.
 
 ### Keputusan
 
-[ISI — tulis sendiri: foto mana yang diulang/dipertahankan, kenapa.]
+tetap mempertahankan foto apa adanya, karena nanti bisa melakukan tahap preprocessing.
 
 ---
 
@@ -469,21 +454,21 @@ Hasil: `data/survey/tally.md`
 
 ### Perubahan kode teknis
 
-- `src/blending.py::place_on_canvas`: `scale=None` dihitung otomatis dari
+- Fungsi placement pada scaffold Python: `scale=None` dihitung otomatis dari
   bounding box alpha objek (fill 55%), offset dijaga agar bbox objek berjarak
   3 px dari tepi kanvas; referensi penuh memakai `scale=1.0`, `offset=(0,0)`.
-- `src/pipeline.py`: kotak zoom `critical_region` dihitung pada koordinat kanvas
+- Pipeline pada scaffold Python: kotak zoom `critical_region` dihitung pada koordinat kanvas
   (`alpha_canvas`), bukan koordinat FG; varian `poisson_dc_harm` memakai
   `dc_fix=True` dengan `DEFAULT_SEAM_BAND=1.0`, `DEFAULT_SEAM_SIGMA=5.0`,
   `feather_sigma=pair.feather`.
-- `src/blending.py::poisson_blend`: pusat ROI `seamlessClone` memakai pusat
+- Fungsi Poisson pada scaffold Python: pusat ROI `seamlessClone` memakai pusat
   bounding box mask; mode perbaikan `dc_fix` menghaluskan background lokal,
   lalu crossfade hasil Poisson dengan composite alpha di pita tepi.
-- `src/experiment.py`: ablation dijalankan pada pasangan pertama dan pasangan
+- Eksperimen pada scaffold Python: ablation dijalankan pada pasangan pertama dan pasangan
   ber-referensi pertama; array besar hasil non-target dipangkas untuk menghemat
-  RAM; `src/deep.py::unload()` melepas bobot ViTMatte + cache CUDA setelah tiap
+  RAM; fungsi unload ViTMatte pada scaffold Python melepas bobot ViTMatte + cache CUDA setelah tiap
   pasangan saat `--deep`.
-- `src/config.py`: `METHOD_LABEL["poisson_dc_harm"] = "Poisson MIXED+harm+seam"`;
+- Label metode pada scaffold Python:["poisson_dc_harm"] = "Poisson MIXED+harm+seam"`;
   `DEFAULT_DC_BAND` diganti `DEFAULT_SEAM_BAND=1.0` & `DEFAULT_SEAM_SIGMA=5.0`.
 - `README.md`: deskripsi varian perbaikan dan cakupan ablation diselaraskan.
 
@@ -497,4 +482,7 @@ Hasil: `data/survey/tally.md`
   data mentah tidak diubah.
 - Semua angka aktual ada di `outputs/tables/`; halaman ini sengaja tidak menyalin
   interpretasi atau kesimpulan hipotesis.
+
+
+
 
