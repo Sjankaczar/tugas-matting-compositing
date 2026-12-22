@@ -24,9 +24,10 @@ Aturan pengisian:
 | **10 foto asli + frame NRP** | ✅ selesai (21-12-2026) | 10 foto di `data/raw/` + 10 frame di `data/frame pendamping/`; EXIF utuh; audit memindai keduanya |
 | Dataset dicek (integritas + EXIF) | ✅ selesai (21-12-2026) | lihat entri LOGBOOK 2026-12-21 |
 | Ekspor anotasi Roboflow | ✅ selesai (22-12-2026) | `data/roboflow_export/` (COCO-seg, 5 gambar beranotasi); zip sumber sudah dihapus |
-| Mask / trimap / alpha GT manual | 🟨 sebagian (22-12-2026) | 5 mask di `data/masks/`; GT alpha 3-level untuk 2 crop 200×200 di `data/gt_alpha/`; trimap belum dibuat file terpisah (pakai `mask` + `band`); kandidat refine grey belum diterapkan |
-| Foto acuan objek di lokasi target | ⬜ belum dipilih | kandidat: `data/raw/IMG_20261221_200310_211.jpg` (kotak di meja besi) |
-| `data/pairs.csv` | ⬜ belum | wajib diisi; `run_all.py` berhenti tanpa manifest |
+| Mask / trimap / alpha GT manual | selesai untuk 4 pasangan inti (22-12-2026) | 5 mask di `data/masks/`; GT alpha 3-level untuk 2 crop 200×200 di `data/gt_alpha/`; trimap dibuat dari `mask` + `band` (file trimap manual tidak dipakai); kandidat refine grey belum diterapkan |
+| Foto acuan objek di lokasi target | selesai (22-12-2026) | `kotak_kayu` (acuan #7) dan `kotak_besi` (acuan #10 di meja besi) |
+| `data/pairs.csv` | selesai (22-12-2026) | 4 pasangan inti: `anggrek_bata`, `kemoceng_tembok`, `kotak_kayu`, `kotak_besi` |
+| Pembanding ViTMatte (ext_) | selesai dijalankan (22-12-2026) | `outputs/tables/deep_comparison.csv`; tidak masuk `METHODS`/ablation |
 | ≥3 kasus gagal + analisis | ⬜ belum | tulis sendiri |
 | ≥5 responden | ⬜ belum | `scripts/survey.py` |
 | Video ≤8 menit | ⬜ belum | — |
@@ -439,4 +440,61 @@ Hasil: `data/survey/tally.md`
 | 2026-12-16 | Erosi mask 2 px sebelum Poisson | tanpa erosi | mengurangi color bleeding dari gradien background |
 | 2026-12-16 | Tidak ada data cadangan/demo; `run_all.py` wajib `data/pairs.csv` | mempertahankan data sintetis sebagai fallback | data sintetis tidak merepresentasikan foto asli dan bisa menyesatkan angka |
 | 2026-12-16 | ViTMatte sebagai pembanding alpha opsional (`--deep`, ext_) | menjadikan model deep sebagai pipeline utama / mengganti closed-form | metode wajib + explainability + demo 50% menuntut pipeline klasik; deep hanya pembanding pada region unknown yang sama |
-| | | | |
+| 2026-12-22 | `poisson_dc_harm` diganti menjadi perbaikan seam: background sekitar objek dihaluskan (sigma 5 px) + crossfade hasil Poisson ke composite alpha+feather+harmonization pada pita 1 px | offset DC per kanal di interior (prototipe awal) | uji pada dua pasangan kotak menunjukkan crossfade seam menaikkan PSNR_mask lebih konsisten; tetap memakai `cv2.MIXED_CLONE` dan merupakan usulan perbaikan, bukan metode wajib |
+| 2026-12-22 | Ablation dijalankan pada pasangan pertama + pasangan ber-referensi pertama | hanya pasangan pertama (tanpa referensi) | feather/harmonization perlu PSNR/SSIM terhadap foto acuan selain ΔLab |
+| 2026-12-22 | Model ViTMatte dilepas (unload) setelah tiap pasangan saat `--deep` | memuat model sekali di awal | RAM 12 GB dipakai bersama solver closed-form; tanpa unload pasangan berikutnya gagal alokasi memori |
+
+---
+
+## 2026-12-22 — Catatan teknis eksperimen final (bukan interpretasi)
+
+> Bagian ini hanya mencatat fakta teknis yang dijalankan; analisis kasus gagal,
+> perbandingan hipotesis vs hasil, interpretasi ablation, dan penilaian responden
+> tetap ditulis sendiri oleh pemilik tugas.
+
+### Yang dijalankan
+
+- `data/pairs.csv`: 4 pasangan (`anggrek_bata`, `kemoceng_tembok`, `kotak_kayu`,
+  `kotak_besi`); 2 pasangan ber-referensi (`kotak_kayu` acuan #7, `kotak_besi`
+  acuan #10); 2 pasangan ber-GT alpha crop 200×200 (`anggrek_bata`,
+  `kemoceng_tembok`).
+- `python run_all.py --deep vitmatte` sukses untuk 4 pasangan + ablation + audit.
+- Output: `outputs/tables/metrics_summary.md`, `metrics_per_pair.csv`,
+  `alpha_accuracy.csv`, `lab_stats.csv`, `timing.csv`,
+  `ablation_{band,feather,harmonize}_*.csv`,
+  `deep_comparison.csv`, `data_audit.csv/.md`; gambar
+  `outputs/pairs/<nama>/grid.png`, `zoom.png`, `alpha_compare.png` (deep);
+  grafik `outputs/figures/ablation_*.png`.
+- `python -m pytest -q`: 15 lulus.
+
+### Perubahan kode teknis
+
+- `src/blending.py::place_on_canvas`: `scale=None` dihitung otomatis dari
+  bounding box alpha objek (fill 55%), offset dijaga agar bbox objek berjarak
+  3 px dari tepi kanvas; referensi penuh memakai `scale=1.0`, `offset=(0,0)`.
+- `src/pipeline.py`: kotak zoom `critical_region` dihitung pada koordinat kanvas
+  (`alpha_canvas`), bukan koordinat FG; varian `poisson_dc_harm` memakai
+  `dc_fix=True` dengan `DEFAULT_SEAM_BAND=1.0`, `DEFAULT_SEAM_SIGMA=5.0`,
+  `feather_sigma=pair.feather`.
+- `src/blending.py::poisson_blend`: pusat ROI `seamlessClone` memakai pusat
+  bounding box mask; mode perbaikan `dc_fix` menghaluskan background lokal,
+  lalu crossfade hasil Poisson dengan composite alpha di pita tepi.
+- `src/experiment.py`: ablation dijalankan pada pasangan pertama dan pasangan
+  ber-referensi pertama; array besar hasil non-target dipangkas untuk menghemat
+  RAM; `src/deep.py::unload()` melepas bobot ViTMatte + cache CUDA setelah tiap
+  pasangan saat `--deep`.
+- `src/config.py`: `METHOD_LABEL["poisson_dc_harm"] = "Poisson MIXED+harm+seam"`;
+  `DEFAULT_DC_BAND` diganti `DEFAULT_SEAM_BAND=1.0` & `DEFAULT_SEAM_SIGMA=5.0`.
+- `README.md`: deskripsi varian perbaikan dan cakupan ablation diselaraskan.
+
+### Catatan data/eksperimen yang perlu diketahui saat menulis analisis
+
+- GT alpha tetap versi manual 3-level (0/128/255); `refine_grey_alpha.py --apply`
+  tidak dijalankan.
+- Uji coba trimap dengan area `grey` dimasukkan sebagai unknown (rfg=2, rbg=2/10/15)
+  sudah dicoba dan tidak dipakai; `pairs.csv` tetap memakai `mask + band`.
+- Eksposur pasangan alami #7/#8 dan #10/#9 berbeda (kamera auto-exposure);
+  data mentah tidak diubah.
+- Semua angka aktual ada di `outputs/tables/`; halaman ini sengaja tidak menyalin
+  interpretasi atau kesimpulan hipotesis.
+

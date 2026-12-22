@@ -49,7 +49,7 @@ perbandingan pipeline modern (2024–2026) dan alasan pemilihan ada di
 │   ├── trimap.py              # trimap dari mask, GrabCut, validasi
 │   ├── matting.py             # closed-form (pymatting) + implementasi sendiri
 │   ├── harmonize.py           # mean/std Lab, laporan selisih statistik
-│   ├── blending.py            # placement, feather blend, Poisson (MIXED/NORMAL/DC)
+│   ├── blending.py            # placement, feather blend, Poisson (MIXED/NORMAL/perbaikan seam)
 │   ├── metrics.py             # SAD/MSE alpha, PSNR/SSIM/LPIPS, timer
 │   ├── pipeline.py            # orkestrasi 1 pasangan FG/BG
 │   ├── experiment.py          # tabel, ablation, audit data
@@ -244,7 +244,7 @@ disalahkan/dipuji secara terpisah, bukan mencampur semuanya lalu menebak.
 | `poisson` | `MIXED_CLONE`, tanpa harmonization | efek blending murni |
 | `poisson_harm` | `MIXED_CLONE` + harmonization | **metode wajib lengkap (D2=2)** |
 | `poisson_normal_harm` | `NORMAL_CLONE` + harmonization | pembanding mode clone |
-| `poisson_dc_harm` | `MIXED_CLONE` + harmonization + koreksi DC | **usulan perbaikan** |
+| `poisson_dc_harm` | `MIXED_CLONE` + harmonization + perbaikan seam/DC | **usulan perbaikan** |
 
 Yang perlu kamu pahami dan siap dijelaskan:
 
@@ -255,11 +255,20 @@ Yang perlu kamu pahami dan siap dijelaskan:
 2. **Semua varian Poisson kehilangan komponen DC.** Solver hanya dibatasi gradien;
    nilai absolut ditentukan dari batas mask (warna background). Karena itu
    `poisson_normal_harm` juga pudar, hanya berbeda pada gradien yang dipakai.
-3. **`poisson_dc_harm` menambal kelemahan itu** dengan offset per kanal yang
-   bernilai 0 tepat di batas mask (supaya sambungan tetap mulus) dan penuh di
-   interior (supaya warna objek pulih). Hasilnya memperbaiki PSNR dibanding
-   `poisson_harm`, tetapi tekstur internal yang sudah diganti gradien background
-   tidak kembali — jadi bukan solusi penuh.
+3. **`poisson_dc_harm` menambal kelemahan itu** sebagai usulan perbaikan:
+   background di sekitar objek dihaluskan lebih dulu (sigma 5 px) supaya gradien
+   objek menang di `MIXED_CLONE` dan DC tidak tertarik ke warna background; lalu
+   hasil Poisson di-crossfade ke composite alpha+feather+harmonization pada pita
+   sempit di tepi mask (`seam band` 1 px, `DEFAULT_SEAM_BAND`). Bagian dalam objek
+   memakai warna/detail aslinya, sambungan luar tetap memakai hasil Poisson.
+   Nilai default ini dipilih dari uji grid kecil pada dua pasangan kotak
+   (sigma 3–20, band 0.5–3 px) dan dipakai global untuk semua pasangan.
+   Hasilnya menaikkan PSNR_mask dibanding `poisson_harm` (lihat
+   `outputs/tables/metrics_summary.md`), tetapi karena pita crossfade sangat
+   sempit hasil akhirnya dekat dengan `feather_harm`; ini bukan Poisson murni di
+   seluruh interior dan bukan pengganti metode wajib `poisson_harm`. Versi awal
+   yang mencoba offset DC per kanal pada interior sudah dicoba dan ditinggalkan
+   karena tidak mengembalikan detail yang hilang serta rawan halo.
 4. **Tepi halus (rambut/bulu) hilang di semua varian Poisson**, karena
    `seamlessClone` mengembalikan background untuk piksel di luar mask biner
    (alpha < 0.5). Untuk objek bertepi halus, alpha compositing memang lebih tepat;
@@ -319,6 +328,10 @@ desain yang harus kamu jelaskan, bukan disembunyikan.
 1. **Lebar unknown band trimap** `[3, 7, 15, 31]` → SAD/MSE alpha, fraksi unknown, waktu matting.
 2. **Sigma feathering** `[0, 1, 2, 4, 8]` → PSNR/SSIM dan ketajaman tepi.
 3. **Kekuatan harmonization** `[0, 0.25, 0.5, 0.75, 1.0]` → ΔLab dan PSNR/SSIM.
+
+Ablation dijalankan pada pasangan pertama manifest **dan** pasangan ber-referensi
+pertama (file diberi akhiran nama pasangan), supaya ablation feather/harmonization
+memiliki PSNR/SSIM terhadap foto acuan selain metrik ΔLab.
 
 Interpretasi ada di grafik `outputs/figures/ablation_*.png` — **tulis interpretasinya
 sendiri** di laporan (jangan pakai AI untuk bagian analisis).

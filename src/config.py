@@ -18,7 +18,8 @@ MASKS = DATA / "masks"             # mask biner foreground
 TRIMAPS = DATA / "trimaps"         # trimap buatan sendiri (0 / 0.5 / 1)
 GT_ALPHA = DATA / "gt_alpha"       # anotasi alpha manual (crop 200x200)
 BACKGROUNDS = DATA / "backgrounds" # background target
-SURVEY = DATA / "survey"           # respons penilaian responden
+SURVEY = DATA / "survey"           # respons penilaian responden (grid lama)
+SURVEY_CARDS = DATA / "survey_cards"  # kartu soal gaya "Input + Option A/B/C"
 
 PAIRS_CSV = DATA / "pairs.csv"     # manifest wajib: daftar pasangan FG/BG
 
@@ -43,7 +44,8 @@ DEFAULT_FEATHER = 2.0     # sigma feathering alpha (piksel)
 DEFAULT_HARMONIZE = 0.5   # kekuatan harmonization Lab (0..1); 1.0 = pencocokan penuh
 DEFAULT_SCALE = None      # None = otomatis (foreground ~50% tinggi kanvas)
 DEFAULT_POISSON_ERODE = 2 # erosi mask sebelum seamlessClone (piksel)
-DEFAULT_DC_BAND = 15      # lebar transisi koreksi DC pada varian poisson_dc (piksel)
+DEFAULT_SEAM_BAND = 1.0   # lebar pita crossfade seam Poisson varian perbaikan (piksel)
+DEFAULT_SEAM_SIGMA = 5.0  # sigma penghalusan background di sekitar objek (piksel)
 
 # Urutan varian compositing yang selalu dihasilkan run_all.
 # Label ini dipakai di tabel dan grid gambar.
@@ -62,5 +64,5 @@ METHOD_LABEL = {
     "poisson": "Poisson MIXED",
     "poisson_harm": "Poisson MIXED+harmonize",
     "poisson_normal_harm": "Poisson NORMAL+harm",
-    "poisson_dc_harm": "Poisson MIXED+harm+DC",
+    "poisson_dc_harm": "Poisson MIXED+harm+seam",
 }

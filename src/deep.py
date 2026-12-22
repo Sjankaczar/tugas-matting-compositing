@@ -125,6 +125,22 @@ class ViTMatteMatting:
         self.available = True
         return self
 
+    # --------------------------------------------------------------- unload
+    def unload(self) -> None:
+        """Lepas bobot model + cache GPU supaya RAM pymatting tidak berebut."""
+        self._model = None
+        self._processor = None
+        self.available = False
+        import gc
+
+        gc.collect()
+        torch = self._torch
+        try:
+            if torch is not None and torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
+
     # --------------------------------------------------------------- forward
     def __call__(self, image: np.ndarray, trimap: np.ndarray) -> np.ndarray:
         """Hitung alpha dengan ViTMatte. Satu forward, tanpa gradien."""

@@ -1,0 +1,5 @@
+name,fg,bg,mask,trimap,gt_alpha,reference,gt_crop_x0,gt_crop_y0,gt_crop_x1,gt_crop_y1,band,feather,harmonize,scale,offset_x,offset_y,matting,notes
+anggrek_bata,data/raw/IMG_20261221_191610_481.jpg,data/raw/IMG_20261221_112350_266.jpg,data/masks/anggrek_bata.png,,data/gt_alpha/anggrek_bata_crop.png,,850,300,1050,500,15,2.0,0.5,0.66,204,303,cf,#5 anggrek -> #1 dinding bata; tepi halus; beda pencahayaan
+kemoceng_tembok,data/raw/IMG_20261221_192453_615.jpg,data/raw/IMG_20261221_112920_256.jpg,data/masks/kemoceng_tembok.png,,data/gt_alpha/kemoceng_tembok_crop.png,,700,340,900,540,15,2.0,0.5,0.9,3,45,cf,#6 kemoceng -> #2 tembok putih; tepi halus; beda pencahayaan
+kotak_kayu,data/raw/IMG_20261221_195950_458.jpg,data/raw/IMG_20261221_200001_894.jpg,data/masks/kotak_kayu.png,,,data/raw/IMG_20261221_195950_458.jpg,,,,,7,2.0,0.5,1.0,0,0,cf,#7 kotak di meja kayu -> #8; acuan #7
+kotak_besi,data/raw/IMG_20261221_200310_211.jpg,data/raw/IMG_20261221_200224_414.jpg,data/masks/kotak_besi.png,,,data/raw/IMG_20261221_200310_211.jpg,,,,,7,2.0,0.5,1.0,0,0,cf,#10 kotak di meja besi -> #9; acuan #10

@@ -45,6 +45,18 @@ def run_experiments(
         print("[warn] LPIPS tidak tersedia (torch/lpips/bobot) -> kolom LPIPS = n/a")
 
     results: list[dict] = []
+    # Hanya pasangan pertama dan pasangan ber-referensi pertama yang array
+    # besarnya perlu disimpan untuk ablation; sisanya cukup baris tabel.
+    keep_names = {pairs[0].name}
+    first_ref = next((p.name for p in pairs if p.reference), None)
+    if first_ref is not None:
+        keep_names.add(first_ref)
+    heavy_keys = (
+        "fg", "trimap", "alpha", "fg_estimated", "fg_canvas", "fg_harm",
+        "alpha_canvas", "bg", "bg_region", "composites", "reference",
+        "deep_alpha", "placement", "harmonize_report",
+    )
+    kept_any = False
     for i, pair in enumerate(pairs):
         if quick and i > 0:
             break
@@ -65,7 +77,17 @@ def run_experiments(
         sad = res["alpha_row"].get("sad")
         extra = f" SAD={sad:.1f}" if isinstance(sad, float) and np.isfinite(sad) else ""
         print(f"ok ({res['timers']['total']:.2f}s){extra}")
+        if kept_any and pair.name not in keep_names:
+            for key in heavy_keys:
+                res.pop(key, None)
+        else:
+            kept_any = True
         results.append(res)
+        unload = getattr(deep_matting, "unload", None)
+        if callable(unload):
+            # Bobot ViTMatte + cache CUDA dilepas sebelum pasangan berikutnya
+            # menjalankan solver closed-form (butuh RAM besar).
+            unload()
     return results
 
 
@@ -330,11 +352,21 @@ def ablation_harmonize(result: dict, values: Sequence[float] = (0.0, 0.25, 0.5, 
 def run_ablations(results: Sequence[dict], pairs: Sequence[pipeline.Pair], max_side: int) -> None:
     if not results:
         return
-    main_res = results[0]
-    first_pair = pairs[0]
-    ablation_band(first_pair, max_side=max_side)
-    ablation_feather(main_res)
-    ablation_harmonize(main_res)
+    # Hasil yang array besarnya masih disimpan (lihat run_experiments) dipakai
+    # untuk ablation band + feather + harmonize. Kalau tidak ada (mis. pasangan
+    # pertama gagal), ablasi dilewati daripada error KeyError.
+    targets = [r for r in results if "bg" in r and "fg_harm" in r]
+    if not targets:
+        print("[ablation] dilewati: array hasil tidak tersedia")
+        return
+    pair_by_name = {p.name: p for p in pairs}
+    for res in targets:
+        pair = pair_by_name.get(res["pair"])
+        if pair is None:
+            continue
+        ablation_band(pair, max_side=max_side)
+        ablation_feather(res)
+        ablation_harmonize(res)
     print("[ablation] selesai (lihat outputs/tables dan outputs/figures)")
 
 

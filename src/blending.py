@@ -56,19 +56,38 @@ def auto_scale(fg_shape: tuple[int, int], canvas_shape: tuple[int, int], frac: f
     return float(min(frac * ch / fh, frac * cw / fw))
 
 
+def _alpha_bbox(a: np.ndarray, thr: float = 0.01) -> tuple[int, int, int, int]:
+    ys, xs = np.nonzero(a > thr)
+    if xs.size == 0:
+        return 0, 0, a.shape[1], a.shape[0]
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _resize_pair(fg: np.ndarray, a: np.ndarray, s: float) -> tuple[np.ndarray, np.ndarray]:
+    if abs(s - 1.0) <= 1e-6:
+        return fg, a
+    nh = max(1, int(round(fg.shape[0] * s)))
+    nw = max(1, int(round(fg.shape[1] * s)))
+    interp = cv2.INTER_AREA if s < 1.0 else cv2.INTER_LINEAR
+    return cv2.resize(fg, (nw, nh), interpolation=interp), cv2.resize(a, (nw, nh), interpolation=interp)
+
+
 def place_on_canvas(
     fg_rgb: np.ndarray,
     alpha: np.ndarray,
     canvas_shape: tuple[int, int],
-    scale: float = 1.0,
+    scale: Optional[float] = None,
     offset: Optional[tuple[int, int]] = None,
     margin: int = 3,
+    fill_frac: float = 0.55,
 ) -> tuple[np.ndarray, np.ndarray, dict]:
     """Tempel foreground ke kanvas background (object placement sederhana).
 
-    offset = (x, y) pojok kiri-atas; None -> tengah. Jika foreground lebih
-    besar dari kanvas (dikurangi margin), skala diturunkan otomatis agar
-    cv2.seamlessClone tidak error karena mask menyentuh tepi citra.
+    scale = None -> dihitung otomatis dari bounding box objek (alpha) supaya
+            sisi terpanjang objek menempati `fill_frac` kanvas.
+    offset = (x, y) pojok kiri-atas frame FG; None -> tengah. Posisi digeser
+            seperlunya agar bounding box objek tetap berjarak `margin` dari
+            tepi kanvas (aman untuk cv2.seamlessClone).
     """
     ch, cw = int(canvas_shape[0]), int(canvas_shape[1])
     fg = np.asarray(fg_rgb, dtype=np.float32)
@@ -76,42 +95,65 @@ def place_on_canvas(
     if a.ndim == 2 and fg.shape[:2] != a.shape:
         fg = cv2.resize(fg, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
 
-    if scale and abs(scale - 1.0) > 1e-6:
-        nh = max(1, int(round(fg.shape[0] * scale)))
-        nw = max(1, int(round(fg.shape[1] * scale)))
-        fg = cv2.resize(fg, (nw, nh), interpolation=cv2.INTER_AREA)
-        a = cv2.resize(a, (nw, nh), interpolation=cv2.INTER_AREA)
+    ax0, ay0, ax1, ay1 = _alpha_bbox(a)
+    bw, bh = ax1 - ax0, ay1 - ay0
 
-    # Pastikan muat dengan margin supaya seamlessClone aman.
-    max_h, max_w = ch - 2 * margin, cw - 2 * margin
-    if fg.shape[0] > max_h or fg.shape[1] > max_w:
-        s = min(max_h / fg.shape[0], max_w / fg.shape[1])
-        nh = max(1, int(round(fg.shape[0] * s)))
-        nw = max(1, int(round(fg.shape[1] * s)))
-        fg = cv2.resize(fg, (nw, nh), interpolation=cv2.INTER_AREA)
-        a = cv2.resize(a, (nw, nh), interpolation=cv2.INTER_AREA)
+    if scale is None or float(scale) <= 0:
+        # Skala otomatis dari ukuran objek (bukan ukuran frame foto).
+        auto = fill_frac / max(bw / cw, bh / ch, 1e-9)
+        scale_req = float(auto)
+    else:
+        scale_req = float(scale)
+
+    s = scale_req
+    fg, a = _resize_pair(fg, a, s)
+    ax0, ay0, ax1, ay1 = _alpha_bbox(a)
+    bw, bh = ax1 - ax0, ay1 - ay0
+
+    # Kalau objek tetap tidak muat (dengan margin), kecilkan seperlunya.
+    avail_w, avail_h = max(1, cw - 2 * margin), max(1, ch - 2 * margin)
+    fit = min(1.0, avail_w / max(1, bw), avail_h / max(1, bh))
+    if fit < 1.0:
+        s *= fit
+        fg, a = _resize_pair(fg, a, fit)
+        ax0, ay0, ax1, ay1 = _alpha_bbox(a)
+        bw, bh = ax1 - ax0, ay1 - ay0
 
     fh, fw = a.shape[:2]
     if offset is None:
         x, y = (cw - fw) // 2, (ch - fh) // 2
     else:
         x, y = int(offset[0]), int(offset[1])
-    x = int(np.clip(x, margin, max(margin, cw - fw - margin)))
-    y = int(np.clip(y, margin, max(margin, ch - fh - margin)))
+
+    # Geser minimal supaya bbox objek berada di dalam margin kanvas.
+    if x + ax0 < margin:
+        x = margin - ax0
+    if y + ay0 < margin:
+        y = margin - ay0
+    if x + ax1 > cw - margin:
+        x = cw - margin - ax1
+    if y + ay1 > ch - margin:
+        y = ch - margin - ay1
 
     fg_canvas = np.zeros((ch, cw, 3), dtype=np.float32)
     a_canvas = np.zeros((ch, cw), dtype=np.float32)
-    fg_canvas[y : y + fh, x : x + fw] = fg
-    a_canvas[y : y + fh, x : x + fw] = a
+    sx0, sy0 = max(0, -x), max(0, -y)
+    dx0, dy0 = max(0, x), max(0, y)
+    w_copy = min(fw - sx0, cw - dx0)
+    h_copy = min(fh - sy0, ch - dy0)
+    if w_copy > 0 and h_copy > 0:
+        fg_canvas[dy0 : dy0 + h_copy, dx0 : dx0 + w_copy] = fg[sy0 : sy0 + h_copy, sx0 : sx0 + w_copy]
+        a_canvas[dy0 : dy0 + h_copy, dx0 : dx0 + w_copy] = a[sy0 : sy0 + h_copy, sx0 : sx0 + w_copy]
 
     info = {
-        "scale_requested": float(scale),
-        "scale_used": float(fw / max(1, fg.shape[1])) if fg.shape[1] else 1.0,
+        "scale_requested": float(scale_req),
+        "scale_used": float(s),
         "offset_xy": (x, y),
         "fg_size": (fw, fh),
         "canvas_size": (cw, ch),
-        "bbox": (x, y, x + fw, y + fh),
-        "area_frac": float((fw * fh) / (cw * ch)),
+        # bbox objek (bukan frame) di koordinat kanvas
+        "bbox": (x + ax0, y + ay0, x + ax1, y + ay1),
+        "area_frac": float(((ax1 - ax0) * (ay1 - ay0)) / (cw * ch)),
     }
     return fg_canvas, a_canvas, info
 
@@ -124,7 +166,9 @@ def poisson_blend(
     erode_px: int = 2,
     thresh: float = 0.5,
     dc_fix: bool = False,
-    dc_band: float = 15.0,
+    dc_band: float = 1.0,
+    smooth_sigma: float = 5.0,
+    feather_sigma: float = 2.0,
 ) -> np.ndarray:
     """Poisson blending via cv2.seamlessClone.
 
@@ -134,13 +178,16 @@ def poisson_blend(
     Mask biner di-erode dulu: tanpa erosi, gradien background di tepi ikut
     tertarik ke dalam objek dan muncul color bleeding (kasus gagal klasik).
 
-    dc_fix: koreksi komponen DC (rata-rata warna) secara bertahap. Solver
-    Poisson hanya menetapkan gradien, sedangkan nilai absolut diambil dari
-    batas mask (= warna background). Akibatnya objek yang permukaannya hampir
-    seragam berubah warna menjadi warna background ("melebur"). Koreksi ini
-    menambahkan offset per kanal yang bernilai 0 tepat di batas mask (supaya
-    sambungan tetap mulus) dan penuh di interior (supaya warna objek pulih).
-    Ini usulan perbaikan, bukan bagian dari metode wajib.
+    dc_fix: usulan perbaikan untuk cacat MIXED_CLONE. Ada dua sumber cacat klasik:
+      1) MIXED_CLONE memilih gradien background bila gradien itu lebih kuat
+         (mis. tekstur meja di bawah kotak), sehingga detail objek hilang.
+      2) Solver Poisson mengambil nilai absolut dari batas mask (= warna
+         background), sehingga warna objek bergeser ke arah background / DC hilang.
+    Perbaikan: (a) background di sekitar objek dihaluskan dulu supaya gradien
+    objek menang di MIXED_CLONE; (b) hasil Poisson di-crossfade ke alpha
+    composite asli di dekat tepi (lebar `dc_band` px) sehingga bagian dalam
+    objek memakai warna/detail aslinya dan bagian luar kembali ke background
+    asli. Ini usulan perbaikan, bukan bagian dari metode wajib.
     """
     fg = np.clip(np.asarray(fg_canvas, dtype=np.float32), 0, 1)
     bg = np.clip(np.asarray(bg_canvas, dtype=np.float32), 0, 1)
@@ -148,9 +195,14 @@ def poisson_blend(
     if fg.shape != bg.shape:
         raise ValueError(f"FG {fg.shape} dan BG {bg.shape} harus sama ukuran.")
 
-    mask = (a > float(thresh)).astype(np.uint8) * 255
-    if erode_px > 0:
-        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * int(erode_px) + 1,) * 2)
+    obj = a > float(thresh)
+    if not obj.any():
+        return bg.copy()
+    # Mode perbaikan tidak perlu erosi: background sudah dihaluskan lebih dulu.
+    e = 0 if dc_fix else int(erode_px)
+    mask = obj.astype(np.uint8) * 255
+    if e > 0:
+        k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1,) * 2)
         mask = cv2.erode(mask, k, iterations=1)
     if mask.max() == 0:
         return bg.copy()
@@ -163,12 +215,25 @@ def poisson_blend(
         mask[:, :2] = 0
         mask[:, -2:] = 0
         ys, xs = np.nonzero(mask)
+        if ys.size == 0:
+            return bg.copy()
 
-    center = (int(round(xs.mean())), int(round(ys.mean())))
+    # Pusat ROI = pusat bounding box mask (bukan centroid; bentuk asimetris
+    # seperti kemoceng/anggrek bisa bergeser jauh kalau memakai centroid).
+    center = (int((xs.min() + xs.max()) // 2), int((ys.min() + ys.max()) // 2))
     flag = cv2.MIXED_CLONE if mode == "mixed" else cv2.NORMAL_CLONE
 
+    dst = bg
+    if dc_fix:
+        # Haluskan background di sekitar objek supaya gradien objek menang di
+        # MIXED_CLONE, lalu kembalikan background asli di luar objek.
+        smooth = cv2.GaussianBlur(bg, (0, 0), float(smooth_sigma))
+        md = cv2.dilate(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))) > 0
+        dst = bg.copy()
+        dst[md] = smooth[md]
+
     src_u8 = cv2.cvtColor((fg * 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
-    dst_u8 = cv2.cvtColor((bg * 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
+    dst_u8 = cv2.cvtColor((dst * 255).astype(np.uint8), cv2.COLOR_RGB2BGR)
     try:
         out = cv2.seamlessClone(src_u8, dst_u8, mask, center, flag)
     except cv2.error as exc:  # pragma: no cover - jaring pengaman
@@ -179,16 +244,10 @@ def poisson_blend(
     out_rgb = cv2.cvtColor(out, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
 
     if dc_fix:
-        m2 = (a > float(thresh)).astype(np.uint8)
-        if m2.sum() > 0:
-            dist = cv2.distanceTransform(m2, cv2.DIST_L2, 5)
-            inner = dist > float(dc_band)
-            if inner.sum() < 20:  # objek kecil: ambil seluruh area yang tersisa
-                inner = dist > max(2.0, float(dc_band) / 3.0)
-            base = alpha_composite(fg, feather_alpha(a, 2.0), bg)
-            band = max(4.0, float(dc_band))
-            w = np.clip((dist - 3.0) / band, 0.0, 1.0) * m2
-            for c in range(3):
-                offset = float(base[..., c][inner].mean() - out_rgb[..., c][inner].mean())
-                out_rgb[..., c] = out_rgb[..., c] + offset * w
+        out_rgb[~obj] = bg[~obj]
+        dist = cv2.distanceTransform(obj.astype(np.uint8), cv2.DIST_L2, 5)
+        band = max(float(dc_band), 0.5)
+        w = np.clip(dist / band, 0.0, 1.0) * obj
+        base = alpha_composite(fg, feather_alpha(a, feather_sigma), bg)
+        out_rgb = out_rgb * (1.0 - w[..., None]) + base * w[..., None]
     return np.clip(out_rgb, 0.0, 1.0)

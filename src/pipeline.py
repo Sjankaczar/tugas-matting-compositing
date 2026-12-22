@@ -138,7 +138,7 @@ def run_pair(
     timers["foreground"] = t.elapsed
 
     with metrics.Timer() as t:
-        scale = pair.scale if pair.scale is not None else blending.auto_scale(alpha.shape, bg.shape, 0.55)
+        scale = pair.scale
         fg_canvas, alpha_canvas, place = blending.place_on_canvas(
             fg_est, alpha, bg.shape[:2], scale=scale, offset=pair.offset
         )
@@ -182,7 +182,9 @@ def run_pair(
             mode="mixed",
             erode_px=pair.poisson_erode,
             dc_fix=True,
-            dc_band=config.DEFAULT_DC_BAND,
+            dc_band=config.DEFAULT_SEAM_BAND,
+            smooth_sigma=config.DEFAULT_SEAM_SIGMA,
+            feather_sigma=pair.feather,
         )
     timers["blend_poisson"] = t.elapsed
     timers["total"] = time.perf_counter() - t_start
@@ -294,7 +296,7 @@ def run_pair(
             ("5. Alpha+harmonize", composites["feather_harm"]),
             ("6. Poisson MIXED+harm", composites["poisson_harm"]),
             ("7. Poisson NORMAL+harm", composites["poisson_normal_harm"]),
-            ("8. Poisson MIXED+DC", composites["poisson_dc_harm"]),
+            ("8. Poisson MIXED+seam", composites["poisson_dc_harm"]),
         ]
         if ref is not None:
             grid_items.append(("9. Referensi", ref))
@@ -306,13 +308,15 @@ def run_pair(
             f"feather={pair.feather}, harmonize={pair.harmonize}",
         )
 
-        box = figures.critical_region(alpha, tri, size=160)
+        # Kotak zoom harus dihitung di koordinat kanvas (setelah placement),
+        # bukan di koordinat FG, supaya crop benar-benar jatuh di tepi objek.
+        box = figures.critical_region(alpha_canvas, None, size=160)
         zoom_items = [
             ("Alpha+feather", composites["feather"]),
             ("Alpha+harm", composites["feather_harm"]),
             ("Poisson MIXED+harm", composites["poisson_harm"]),
             ("Poisson NORMAL+harm", composites["poisson_normal_harm"]),
-            ("Poisson MIXED+DC", composites["poisson_dc_harm"]),
+            ("Poisson MIXED+seam", composites["poisson_dc_harm"]),
         ]
         if ref is not None:
             zoom_items.append(("Referensi", ref))
@@ -371,7 +375,7 @@ def run_pair(
         "deep_row": deep_row,
         "lab_rows": lab_rows,
         "timers": timers,
-        "zoom_box": figures.critical_region(alpha, tri, size=160),
+        "zoom_box": figures.critical_region(alpha_canvas, None, size=160),
         "out_dir": str(out_dir),
     }
 

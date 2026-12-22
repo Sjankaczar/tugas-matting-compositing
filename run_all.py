@@ -50,14 +50,13 @@ def main(argv: list[str] | None = None) -> int:
     deep_label = "deep"
     deep_model_id = ""
     if args.deep != "none":
-        try:
-            deep_matting = deep.ViTMatteMatting(args.deep).load()
-        except deep.DeepUnavailable as exc:
-            print(f"[warn] pembanding deep dilewati: {exc}")
-        else:
-            deep_label = deep_matting.label
-            deep_model_id = deep_matting.model_id
-            print(f"Pembanding: {deep_matting.describe()} (alpha saja, di luar ablation)")
+        # Jangan memuat model sebelum loop: pipeline memuatnya malas (lazy)
+        # setelah closed-form matting pasangan pertama, supaya RAM untuk
+        # pymatting tidak berebut dengan bobot model.
+        deep_matting = deep.ViTMatteMatting(args.deep)
+        deep_label = deep_matting.label
+        deep_model_id = deep_matting.model_id
+        print(f"Pembanding: {deep_label} ({deep_model_id}) dimuat saat dipakai (alpha saja, di luar ablation)")
 
     print(f"Manifest  : {args.pairs or config.PAIRS_CSV}")
     print(f"Pasangan  : {len(pairs)}")
@@ -79,6 +78,21 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     experiment.write_tables(results)
+
+    if deep_matting is not None:
+        # Lepas model deep (GPU + RAM host) sebelum ablation yang butuh memori
+        # besar untuk solver closed-form.
+        deep_matting = None
+        import gc
+
+        gc.collect()
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception:
+            pass
 
     if not args.no_ablation:
         print()
