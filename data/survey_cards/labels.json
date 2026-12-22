@@ -1,0 +1,22 @@
+{
+  "anggrek_bata": {
+    "A": "poisson_harm",
+    "B": "feather_harm",
+    "C": "feather"
+  },
+  "kemoceng_tembok": {
+    "A": "feather_harm",
+    "B": "feather",
+    "C": "poisson_harm"
+  },
+  "kotak_kayu": {
+    "A": "poisson_harm",
+    "B": "feather_harm",
+    "C": "feather"
+  },
+  "kotak_besi": {
+    "A": "feather",
+    "B": "feather_harm",
+    "C": "poisson_harm"
+  }
+}

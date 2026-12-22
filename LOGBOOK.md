@@ -396,13 +396,25 @@ Mask lain: `kotak_kayu` 108.919 px, `case_meja` 67.420 px, `kotak_besi`
 
 | Responden | Tanggal | Jumlah pasangan dinilai | Catatan |
 |---|---|---|---|
-| r01 | | | |
-| r02 | | | |
-| r03 | | | |
-| r04 | | | |
-| r05 | | | |
+| r01 | 2026-12-22 | 4 | 4 pilihan tercatat pada formulir |
+| r02 | 2026-12-22 | 4 | 4 pilihan tercatat pada formulir |
+| r03 | 2026-12-22 | 4 | 4 pilihan tercatat pada formulir |
+| r04 | 2026-12-22 | 4 | 4 pilihan tercatat pada formulir |
+| r05 | 2026-12-22 | 4 | 4 pilihan tercatat pada formulir |
 
-Hasil: `data/survey/tally.md`
+Jawaban mentah: `data/survey/Survei Evaluasi Kualitas Image Compositing (Responses) - Form Responses 1.csv`.
+ID r01-r05 mengikuti urutan baris responden di CSV; nama/inisial tidak disalin ke logbook.
+Pilihan dipetakan ke metode memakai `data/survey_cards/labels.json`:
+
+| Pasangan | Alpha + feather | Alpha + feather + harmonization | Poisson MIXED + harmonization |
+|---|---:|---:|---:|
+| anggrek_bata | 2 | 2 | 1 |
+| kemoceng_tembok | 4 | 0 | 1 |
+| kotak_kayu | 3 | 1 | 1 |
+| kotak_besi | 1 | 4 | 0 |
+| **Total** | **10** | **7** | **3** |
+
+Rekap pilihan ini bersifat deskriptif untuk 5 responden dan 4 pasangan; interpretasi hasil ditulis pada bagian analisis.
 
 ---
 
