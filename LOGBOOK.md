@@ -23,7 +23,8 @@ Aturan pengisian:
 | Ablation ≥4 nilai | ✅ 3 jenis ablation | `outputs/tables/ablation_*.csv` |
 | **10 foto asli + frame NRP** | ✅ selesai (21-12-2026) | 10 foto di `data/raw/` + 10 frame di `data/frame pendamping/`; EXIF utuh; audit memindai keduanya |
 | Dataset dicek (integritas + EXIF) | ✅ selesai (21-12-2026) | lihat entri LOGBOOK 2026-12-21 |
-| Mask / trimap / alpha GT manual | ⬜ belum | `data/masks/`, `data/trimaps/`, `data/gt_alpha/` |
+| Ekspor anotasi Roboflow | ✅ selesai (22-12-2026) | `data/roboflow_export/` (COCO-seg, 5 gambar beranotasi); zip sumber sudah dihapus |
+| Mask / trimap / alpha GT manual | 🟨 sebagian (22-12-2026) | 5 mask di `data/masks/`; GT alpha 3-level untuk 2 crop 200×200 di `data/gt_alpha/`; trimap belum dibuat file terpisah (pakai `mask` + `band`); kandidat refine grey belum diterapkan |
 | Foto acuan objek di lokasi target | ⬜ belum dipilih | kandidat: `data/raw/IMG_20261221_200310_211.jpg` (kotak di meja besi) |
 | `data/pairs.csv` | ⬜ belum | wajib diisi; `run_all.py` berhenti tanpa manifest |
 | ≥3 kasus gagal + analisis | ⬜ belum | tulis sendiri |
@@ -204,7 +205,7 @@ fallback yang lebih lambat. Hasil tetap valid.
 | Jumlah | 10 raw + 10 frame; semua EXIF utuh |
 | Sesi | Pagi outdoor 11:23–11:40 WIB (4 foto); malam indoor 19:16–20:03 WIB (6 foto) |
 | Pasangan frame | 8 frame diambil setelah foto (9–191 detik); 2 frame diambil lebih dulu (~5 menit): `IMG_20261221_195422_936.jpg` (meja kayu kosong, −339 dtk) untuk `IMG_20261221_200001_894.jpg` dan `IMG_20261221_195451_651.jpg` (kotak di meja kayu, −299 dtk) untuk `IMG_20261221_195950_458.jpg`; isi scene cocok |
-| Kandidat objek bertepi halus | `IMG_20261221_191610_481.jpg` (anggrek; pot menyentuh tepi bawah frame) dan `IMG_20261221_192453_615.jpg` (bulu; ujung kiri terpotong tepi frame) |
+| Kandidat objek bertepi halus | `IMG_20261221_191610_481.jpg` (anggrek; pot menyentuh tepi bawah frame) dan `IMG_20261221_192453_615.jpg` (kemoceng; ujung kiri terpotong tepi frame) |
 | Kandidat pasangan alami | `IMG_20261221_195950_458.jpg` (kotak di meja kayu) ↔ `IMG_20261221_200001_894.jpg` (meja kayu kosong); `IMG_20261221_200310_211.jpg` (kotak di meja besi) ↔ `IMG_20261221_200224_414.jpg` (meja besi kosong) |
 | Kandidat foto acuan | `IMG_20261221_200310_211.jpg` (kotak di lokasi target = meja besi), BG `IMG_20261221_200224_414.jpg` |
 | Catatan kualitas | `IMG_20261221_200001_894.jpg` dan `IMG_20261221_112920_256.jpg` berdetail rendah/lembut (cocok sebagai BG, bukan objek utama) |
@@ -236,7 +237,7 @@ fallback yang lebih lambat. Hasil tetap valid.
 | 3 | `IMG_20261221_113539_106.jpg` | Case/kotak putih bulat (seperti case TWS) di lantai | Outdoor, trotoar dekat tembok, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_113604_961.jpg` (+25 dtk) | Ya | Ada daun kering di sekitar objek |
 | 4 | `IMG_20261221_114011_610.jpg` | Jalan perumahan + mobil putih di kejauhan | Outdoor, jalan, pagi | Pagi, cahaya alami | Ya — `IMG_20261221_114033_426.jpg` (+22 dtk) | Ya | Pemandangan jalan; tanpa objek utama dekat |
 | 5 | `IMG_20261221_191610_481.jpg` | Bunga anggrek dalam pot | Indoor, latar dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_191638_231.jpg` (+28 dtk) | Ya | Kandidat objek bertepi halus (kelopak); pot menyentuh tepi bawah frame |
-| 6 | `IMG_20261221_192453_615.jpg` | Bulu hias (dipegang tangan) | Indoor, latar dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_192530_606.jpg` (+37 dtk) | Ya | Kandidat objek bertepi halus; ujung kiri terpotong tepi frame |
+| 6 | `IMG_20261221_192453_615.jpg` | Kemoceng (dipegang tangan) | Indoor, latar dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_192530_606.jpg` (+37 dtk) | Ya | Kandidat objek bertepi halus; ujung kiri terpotong tepi frame |
 | 7 | `IMG_20261221_195950_458.jpg` | Kotak produk herbal bertulisan 祖大夫 | Indoor, meja kayu + dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_195451_651.jpg` (−299 dtk, frame diambil lebih dulu) | Ya | Objek kotak; pasangan alami dengan foto #8 |
 | 8 | `IMG_20261221_200001_894.jpg` | Meja kayu kosong (tanpa objek) | Indoor, meja kayu + dinding krem | Malam, lampu ruangan | Ya — `IMG_20261221_195422_936.jpg` (−339 dtk, frame diambil lebih dulu) | Ya | Kandidat background / pasangan alami foto #7; detail rendah/lembut |
 | 9 | `IMG_20261221_200224_414.jpg` | Meja besi bulat kosong | Indoor, meja besi + dinding abu-abu | Malam, lampu ruangan | Ya — `IMG_20261221_200236_067.jpg` (+12 dtk) | Ya | Kandidat background untuk foto acuan (#10) |
@@ -249,7 +250,7 @@ Semua frame menampilkan kertas bertulis NRP `5054241025` dan tanggal `21/12/26`.
 
 Ringkasan komposisi data:
 
-- Objek bertepi halus (≥2): #5 anggrek, #6 bulu hias.
+- Objek bertepi halus (≥2): #5 anggrek, #6 kemoceng.
 - Pasangan background alami: #7 ↔ #8 (kotak di meja kayu ↔ meja kayu kosong);
   #10 ↔ #9 (kotak di meja besi ↔ meja besi kosong).
 - Calon foto acuan: #10 (kotak di meja besi), dengan BG #9.
@@ -278,6 +279,98 @@ foto #2 dan #8 berdetail rendah/lembut.
 ### Keputusan
 
 [ISI — tulis sendiri: foto mana yang diulang/dipertahankan, kenapa.]
+
+---
+
+## 2026-12-22 — Anotasi manual Roboflow → mask & GT alpha
+
+### Apa yang dikerjakan
+
+- Mengekstrak `data/Minggu17.v1i.coco-segmentation.zip` ke
+  `data/roboflow_export/` lalu menghapus zip sumber. Isi ekspor: 5 gambar
+  beranotasi + `train/_annotations.coco.json` + README Roboflow.
+- Anotasi manual yang tersedia:
+  - `#3` (`case_meja`), `#7` (`kotak_kayu`), `#10` (`kotak_besi`): hanya kelas
+    `Foreground` berupa polygon.
+  - `#6` (`kemoceng_tembok`): `Foreground` polygon + `grey` brush.
+  - `#5` (`anggrek_bata`): `Foreground` polygon + 33 polygon `Background`
+    (lubang di dalam objek) + `grey` brush.
+  - Kelas `Minggu17` (nama project) diabaikan.
+- Menambah `scripts/convert_roboflow.py` untuk mengubah COCO-seg menjadi:
+  - `data/masks/<nama>.png` (mask biner objek, 1200×900),
+  - `data/gt_alpha/<nama>_full.png` (alpha manual penuh 0/128/255, 1200×900),
+  - `data/gt_alpha/<nama>_crop.png` (hanya kotak crop 200×200 yang berisi alpha).
+- Aturan konversi kelas:
+  - `foreground_bersih = foreground − background` (lubang tetap ada di objek).
+  - `grey_bersih = grey − foreground_bersih` (grey tidak boleh menimpa
+    foreground yang sudah bolong, tetapi grey di dalam lubang background tetap
+    dipertahankan).
+  - Mask objek = `foreground_bersih ∪ grey_bersih`; grey di dalam lubang tetap
+    masuk mask, lubang yang tidak tertutup grey tetap hitam.
+  - GT alpha: foreground = 255, grey-only = 128, background/lainnya = 0;
+    foreground menimpa grey. Pengurangan dilakukan sebagai operasi himpunan
+    (mask boolean), bukan pengurangan nilai piksel.
+  - Anotasi `grey` berupa COCO compressed RLE di-decode dengan `pycocotools`;
+    polygon di-rasterkan dengan `cv2.fillPoly`.
+  - Resize 4608×3456 → 1200×900 memakai `INTER_AREA` + ambang `>127`, sama
+    dengan `read_mask` di pipeline.
+- Menambah `pycocotools>=2.0` ke `requirements.txt`.
+
+### Hasil konversi
+
+| Pasangan | Mask: fg / grey / hole (px) | Alpha penuh 0 / 128 / 255 (px) | Crop 200×200 `(x0,y0,x1,y1)` | Unknown ∩ crop | GT crop di unknown 0 / 128 / 255 |
+|---|---:|---:|---|---:|---:|
+| `anggrek_bata` (#5) | 322.170 / 7.940 / 5.685 | 749.893 / 7.937 / 322.170 | (850, 300, 1050, 500) | 21.890 px | 8.916 / 2.329 / 10.645 |
+| `kemoceng_tembok` (#6) | 186.796 / 31.902 / 0 | 861.302 / 31.902 / 186.796 | (700, 340, 900, 540) | 13.315 px | 4.179 / 4.395 / 4.741 |
+
+Mask lain: `kotak_kayu` 108.919 px, `case_meja` 67.420 px, `kotak_besi`
+25.108 px (foreground saja, tanpa grey).
+
+### Kandidat refine alpha area `grey`
+
+- GT alpha dari Roboflow saat ini hanya 3 level (0/128/255), sehingga seluruh
+  area brush `grey` bernilai 128.
+- Menambah `scripts/refine_grey_alpha.py`: mempertahankan wilayah `grey` manual,
+  lalu menghitung alpha per piksel dari kemiripan warna dengan foreground pasti
+  dan background pasti terdekat di ruang Lab:
+  `alpha = d(BG) / (d(FG) + d(BG))` (piksel mirip background → 0, mirip
+  foreground → 1, campuran/buram → di antaranya).
+- Skrip default hanya menulis kandidat + preview ke `outputs/grey_alpha/`
+  (di-ignore) dan **tidak** menimpa GT manual; `--apply` belum dijalankan.
+  Statistik kandidat pada piksel grey: `anggrek_bata` mean 85,5 (7.937 px;
+  0 = 163, 255 = 8), `kemoceng_tembok` mean 76,8 (31.902 px; 0 = 2.816,
+  255 = 48).
+- Catatan kejujuran: jika kandidat ini diterapkan, nilai opacity di dalam
+  wilayah `grey` menjadi **semi-otomatis** (wilayah tetap anotasi manual,
+  nilainya dihitung program) dan harus dicatat sebagai keterbatasan di laporan.
+
+### Masalah yang muncul dan cara mengatasinya
+
+| Masalah | Gejala | Penyebab | Solusi |
+|---|---|---|---|
+| Grey di lubang background ikut terbuang | Area grey di sekitar lubang #5 hilang | Konversi awal mengurangkan grey terhadap `foreground_bersih` **dan** `background` | Grey hanya dikurangkan terhadap `foreground_bersih`; grey di dalam lubang dipertahankan; skrip dijalankan ulang |
+| `ModuleNotFoundError: No module named 'src'` | `scripts/convert_roboflow.py` gagal saat dipanggil langsung | Root repo belum masuk `sys.path` | Tambah `sys.path.insert(0, ...)` di awal skrip |
+| Anotasi brush `grey` bukan polygon | `segmentation` berupa dict RLE | Brush Roboflow diekspor sebagai compressed RLE | Decode dengan `pycocotools.mask.decode` |
+
+### Keputusan
+
+- Simpan ekspor Roboflow di `data/roboflow_export/` sebagai sumber anotasi
+  manual; zip sumber tidak disimpan.
+- GT alpha yang dipakai pipeline saat ini tetap versi manual 3-level
+  (0/128/255); kandidat refine grey menunggu persetujuan sebelum `--apply`.
+- Istilah objek #6 diseragamkan menjadi **kemoceng** (menggantikan sebutan
+  "bulu hias" di entri lama).
+- Perubahan anotasi (ekspor Roboflow, mask, GT alpha, skrip konversi/refine,
+  `requirements.txt`, `README.md`) di-stage ke git; commit dilakukan terpisah
+  setelah manifest/smoke test siap.
+
+### Verifikasi
+
+- `python scripts/convert_roboflow.py` sukses untuk 5 gambar; file zip
+  `data/Minggu17.v1i.coco-segmentation.zip` sudah tidak ada.
+- `python scripts/refine_grey_alpha.py` (mode preview) sukses untuk
+  `anggrek_bata` dan `kemoceng_tembok`; GT manual belum berubah.
+- Belum ada run `run_all.py` pada data asli (`data/pairs.csv` belum dibuat).
 
 ---
 

@@ -56,6 +56,8 @@ perbandingan pipeline modern (2024–2026) dan alasan pemilihan ada di
 │   ├── deep.py                # pembanding ViTMatte opsional (ext_, default mati)
 │   └── figures.py             # grid, crop zoom, grafik ablation
 ├── scripts/
+│   ├── convert_roboflow.py    # ekspor COCO-seg manual -> mask/GT alpha
+│   ├── refine_grey_alpha.py   # refine alpha area grey per piksel (kandidat)
 │   └── survey.py              # lembar penilaian acak + tally
 ├── tests/test_smoke.py
 ├── docs/
@@ -170,6 +172,12 @@ python run.py --fg data/raw/fg_rambut_001.jpg --bg data/backgrounds/its_siang.jp
 # 2b) opsional: tambah pembanding alpha ViTMatte (ext_, di luar metode wajib)
 python run_all.py --deep vitmatte
 python run.py --fg ... --bg ... --mask ... --deep vitmatte
+
+# 2c) opsional: lihat kandidat alpha kontinu untuk area `grey` manual
+#     (default hanya menulis preview/kandidat ke outputs/grey_alpha/)
+python scripts/refine_grey_alpha.py
+# ...setelah kandidat disetujui, timpa GT manual:
+python scripts/refine_grey_alpha.py --apply
 
 # 3) uji otomatis (memakai citra uji yang dibangkitkan di memori, tidak butuh foto)
 pytest -q
