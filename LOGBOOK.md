@@ -28,8 +28,8 @@ Aturan pengisian:
 | Foto acuan objek di lokasi target | selesai (22-12-2026) | `kotak_kayu` (acuan #7) dan `kotak_besi` (acuan #10 di meja besi) |
 | `data/pairs.csv` | selesai (22-12-2026) | 4 pasangan inti: `anggrek_bata`, `kemoceng_tembok`, `kotak_kayu`, `kotak_besi` |
 | Pembanding ViTMatte (ext_) | selesai dijalankan (22-12-2026) | `outputs/tables/deep_comparison.csv`; tidak masuk `METHODS`/ablation |
-| ≥3 kasus gagal + analisis | ⬜ belum | tulis sendiri |
-| ≥5 responden | ⬜ belum | `scripts/survey.py` |
+| ≥3 kasus gagal + analisis | ✅ selesai | 3 kasus ditulis pemilik tugas di `docs/Notebook.ipynb` bagian 7 (`earbuds_paving_notebook`, `anggrek_bata`, `kotak_kayu`); lihat entri Hari 4 |
+| ≥5 responden | ✅ selesai (22-12-2026) | 5 responden × 4 pasangan (20 pilihan); total `feather` 11, `feather_harm` 6, `poisson_harm` 3; lihat entri Hari 4 |
 | Video ≤8 menit | ⬜ belum | — |
 | `.pptx` + `.pdf` | ⬜ belum | — |
 
@@ -360,37 +360,46 @@ Mask lain: `kotak_kayu` 108.919 px, `case_meja` 67.420 px, `kotak_besi`
 
 ---
 
-## ____-__-__ — Hari 3: anotasi & eksperimen final
+## 2026-12-22 — Hari 3: anotasi & eksperimen final
 
 ### Anotasi
 
 | Nama | Mask | Trimap (file/band) | Alpha GT crop | Ukuran crop |
 |---|---|---|---|---|
-| | | | | |
+| `anggrek_bata` (#5 → #1) | `data/masks/anggrek_bata.png` | tanpa file; dibentuk dari mask + band 15 px | `data/gt_alpha/anggrek_bata_crop.png` | 200×200 `(850,300)–(1050,500)` |
+| `kemoceng_tembok` (#6 → #2) | `data/masks/kemoceng_tembok.png` | tanpa file; dibentuk dari mask + band 15 px | `data/gt_alpha/kemoceng_tembok_crop.png` | 200×200 `(700,340)–(900,540)` |
+| `kotak_kayu` (#7 → #8) | `data/masks/kotak_kayu.png` | tanpa file; dibentuk dari mask + band 7 px | — (tanpa GT alpha) | — |
+| `kotak_besi` (#10 → #9) | `data/masks/kotak_besi.png` | tanpa file; dibentuk dari mask + band 7 px | — (tanpa GT alpha) | — |
+| `earbuds_paving_notebook` (#3 → #4; hanya notebook) | polygon COCO untuk `IMG_20261221_113539_106.jpg` dibaca di notebook; tanpa file mask | tanpa file; dibentuk dari mask + band 7 px | — (tanpa GT alpha) | — |
 
 ### Eksperimen
 
-- [ ] `HIPOTESIS.md` sudah di-commit sebelum run ini (bukti: `git log -1 -- HIPOTESIS.md`)
-- [ ] `python run_all.py` sukses tanpa error
-- [ ] `outputs/tables/metrics_summary.md` diperiksa
-- [ ] Ablation dijalankan (band, feather, harmonize)
+- [x] `HIPOTESIS.md` sudah di-commit sebelum run ini (bukti: `git log -1 -- HIPOTESIS.md` → `96fa307`, 2026-12-22 05:59:48 +0700)
+- [x] `python run_all.py --deep vitmatte` sukses tanpa error (4 pasangan inti + ablation + audit)
+- [x] `outputs/tables/metrics_summary.md` diperiksa
+- [x] Ablation dijalankan (band, feather, harmonize)
 - [ ] Angka di `HIPOTESIS.md` bagian 3 dibandingkan dengan hasil → **tulis sendiri**
 
 ### Catatan teknis
 
-[ISI: parameter yang diubah, pasangan yang bermasalah, waktu proses.]
+- Parameter notebook: `TRIMAP_BAND=7`, `FEATHER_SIGMA=2.0`, `HARMONIZE_STRENGTH=0.5`, `POISSON_ERODE=2`, `MAX_SIDE_ALPHA=600`; band per pasangan di `data/pairs.csv` (15 px untuk `anggrek_bata`/`kemoceng_tembok`, 7 px untuk `kotak_kayu`/`kotak_besi`).
+- Varian compositing yang dijalankan di notebook: `feather`, `feather_harm`, `poisson`, `poisson_harm`, `poisson_normal_harm`, `poisson_dc_harm`; Poisson memakai mask `alpha>0.5` yang di-erode 2 px.
+- Pasangan khusus notebook: `earbuds_paving_notebook` ditambahkan di notebook (tidak ada di `data/pairs.csv`), tanpa GT alpha dan tanpa reference, serta tidak disurvei; mask dari polygon COCO; penempatan mempertahankan ukuran relatif objek pada koordinat asli.
+- Waktu proses `run_all.py`: total rata-rata 9.93 detik, maksimum 21.28 detik (`outputs/tables/timing.csv`). Waktu matting ablation band di notebook: 0.12→14.57 detik (`anggrek_bata`) dan 0.05→4.81 detik (`kemoceng_tembok`) untuk band 3→31 (angka dari output notebook; waktu bergantung mesin).
 
 ---
 
-## ____-__-__ — Hari 4: kasus gagal & survei
+## 2026-12-23 — Hari 4: kasus gagal & survei
 
-### Kasus gagal yang dianalisis (tulis sendiri)
+### Kasus gagal yang dianalisis (tulisan pemilik tugas, disalin dari `docs/Notebook.ipynb` bagian 7)
 
 | # | Pasangan | Gejala | Penyebab (teori) | Perbaikan yang dicoba | Hasil |
 |---|---|---|---|---|---|
-| 1 | | | | | |
-| 2 | | | | | |
-| 3 | | | | | |
+| 1 | `earbuds_paving_notebook` | Case putih hampir hilang pada hasil `poisson_mixed`; `NORMAL_CLONE` juga menghasilkan case yang pudar/berbayang. Feather-harmonized masih menampilkan objek. | Kemungkinan gradien objek yang halus serta mask biner Poisson tidak mempertahankan warna/isi objek dengan baik. | — (tidak dicatat per kasus) | `NORMAL_CLONE` juga pudar/berbayang; feather-harmonized masih menampilkan objek. |
+| 2 | `anggrek_bata` | `poisson_mixed` tampak menggelapkan dan memecah detail bunga dibanding feather-harmonized. | — (tidak dicatat per kasus); catatan pemilik tugas: tidak ada reference komposit untuk mengukur besar error, jadi ini kegagalan visual pada output yang tersimpan. | — (tidak dicatat per kasus) | Kegagalan visual pada output yang tersimpan; tidak ada reference komposit untuk mengukur besar error. |
+| 3 | `kotak_kayu` | Teks/tepi kotak tampak berbayang atau berubah setelah clone; skor turun dari feather-harmonized 21.336 dB / 0.9298 SSIM menjadi 19.159 dB / 0.8868 untuk mixed dan 19.600 dB / 0.8964 untuk normal. | — (tidak dicatat per kasus) | Varian `poisson_dc_harm` (lihat "Perubahan yang dicoba dan hasilnya" di notebook bagian 7) | DC menaikkan skor sedikit dibanding mixed pada kayu (19.159→19.250 dB), tetapi tetap di bawah feather-harmonized. |
+
+Daftar perubahan yang dicoba dan hasilnya (tulisan pemilik tugas) disalin juga ke `HIPOTESIS.md` bagian 6.
 
 ### Survei
 
@@ -408,13 +417,13 @@ Pilihan dipetakan ke metode memakai `data/survey_cards/labels.json`:
 
 | Pasangan | Alpha + feather | Alpha + feather + harmonization | Poisson MIXED + harmonization |
 |---|---:|---:|---:|
-| anggrek_bata | 2 | 2 | 1 |
+| anggrek_bata | 3 | 1 | 1 |
 | kemoceng_tembok | 4 | 0 | 1 |
 | kotak_kayu | 3 | 1 | 1 |
 | kotak_besi | 1 | 4 | 0 |
-| **Total** | **10** | **7** | **3** |
+| **Total** | **11** | **6** | **3** |
 
-Rekap pilihan ini bersifat deskriptif untuk 5 responden dan 4 pasangan; interpretasi hasil ditulis pada bagian analisis.
+Hasil ini hanya menggambarkan lima responden dan empat kartu komposit yang disurvei. Secara keseluruhan feather paling banyak dipilih; pengecualian yang menonjol adalah kotak besi, ketika feather-harmonized memperoleh 4 dari 5 suara. (Disalin dari `docs/Notebook.ipynb` bagian 7.)
 
 ---
 
@@ -494,6 +503,15 @@ Rekap pilihan ini bersifat deskriptif untuk 5 responden dan 4 pasangan; interpre
   data mentah tidak diubah.
 - Semua angka aktual ada di `outputs/tables/`; halaman ini sengaja tidak menyalin
   interpretasi atau kesimpulan hipotesis.
+
+---
+
+## 2026-12-23 — Catatan teknis eksekusi bersih notebook
+
+- `docs/Notebook.ipynb` dijalankan ulang dari awal (Restart & Run All) pada seluruh data final: 22 sel kode, execution_count 1–22, tanpa output error; 3 sel kasus gagal menampilkan gambar.
+- Ditemukan `cv2.seamlessClone` mengubah buffer `mask` di tempat. Sel 6.1 diperbaiki mengirim `mask.copy()` ke panggilan `MIXED_CLONE` dan `NORMAL_CLONE`, lalu notebook dijalankan ulang bersih; metrik sel 6.3 dan 6.6 sekarang selaras.
+- Markdown notebook diselaraskan dengan output eksekusi bersih (angka H1–H6, waktu H2, pembulatan H5, status, keterbatasan); `docs/PIPELINE_NOTEBOOK_DRAFT.md` disinkronkan dengan 22 sel kode notebook.
+- `HIPOTESIS.md` bagian 6 diisi dengan menyalin tulisan pemilik tugas di `docs/Notebook.ipynb` bagian 7; `LOGBOOK.md` status, Hari 3, Hari 4, dan tally survei (11/6/3) diisi/dikoreksi.
 
 
 

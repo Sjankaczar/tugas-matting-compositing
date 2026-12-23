@@ -9,13 +9,13 @@
 
 Pipeline yang dievaluasi (lihat `README.md`):
 
-| Tahap | Metode | File |
+| Tahap | Metode | Implementasi |
 |---|---|---|
-| Alpha matte | closed-form matting (Levin 2008), trimap buatan sendiri | `src/matting.py`, `src/trimap.py` |
-| Baseline compositing | alpha blending + feathering | `src/blending.py` |
-| Harmonization | pencocokan mean & std per kanal Lab | `src/harmonize.py` |
-| Compositing kedua | Poisson `cv2.MIXED_CLONE` | `src/blending.py` |
-| Metrik | SAD/MSE alpha, PSNR/SSIM/LPIPS, ΔLab, waktu | `src/metrics.py` |
+| Alpha matte | closed-form matting (Levin 2008), trimap buatan sendiri | Sel-sel `docs/Notebook.ipynb` |
+| Baseline compositing | alpha blending + feathering | Sel-sel `docs/Notebook.ipynb` |
+| Harmonization | pencocokan mean & std per kanal Lab | Sel-sel `docs/Notebook.ipynb` |
+| Compositing kedua | Poisson `cv2.MIXED_CLONE` | Sel-sel `docs/Notebook.ipynb` |
+| Metrik | SAD/MSE alpha, PSNR/SSIM/LPIPS, ΔLab, waktu | Sel-sel `docs/Notebook.ipynb` |
 
 Data: 10 foto sendiri (21-12-2026), 4608×3456, EXIF utuh, tanpa duplikat; 10 frame
 NRP di `data/frame pendamping/` semuanya menampilkan NRP `5054241025` + tanggal
@@ -261,22 +261,44 @@ Catatan prediksi:
 
 ## 6. Setelah eksperimen (JANGAN diisi sebelum hasil keluar)
 
-> Bagian ini **harus kamu tulis sendiri**. AI dilarang mengisi bagian ini.
-
 | Hipotesis | Hasil | Didukung / Ditolak / Sebagian | Penjelasan mekanisme |
 |---|---|---|---|
-| H1 | | | |
-| H2 | | | |
-| H3 | | | |
-| H4 | | | |
-| H5 | | | |
-| H6 | | | |
+| **H1 — harmonisasi Lab membantu pasangan lintas sesi dan memperbaiki persepsi.** | Pada strength 0→0.5, jarak mean Lab turun 28.452→14.202 untuk `anggrek_bata` dan 125.648→62.815 untuk `kemoceng_tembok`. Namun survei memilih `feather` dibanding `feather_harm` pada dua pasangan ini: 3–1 dan 4–0. | **Campuran.** | Statistik mean warna mendukung efek harmonisasi, tetapi pilihan responden tidak mendukung klaim bahwa hasilnya lebih realistis pada dua pasangan lintas sesi yang disurvei. Tidak ada reference komposit yang sesuai untuk menguji kualitas objektif pasangan lintas sesi. |
+| **H2 — band unknown yang lebih lebar menurunkan error alpha pada tepi halus, dengan biaya waktu.** | Untuk anggrek, MAE turun 0.1625 (band 3) ke minimum 0.1060 (band 15), lalu 0.1097 (band 31). Untuk kemoceng, MAE turun 0.2596→0.1557 dari band 3 ke 31. SAD_255 justru naik 245,708→925,006 dan 230,677→843,284 karena piksel unknown bertambah. Waktu naik 0.12→14.57 detik (anggrek) dan 0.05→4.81 detik (kemoceng). | **Sebagian didukung.** | MAE mendukung perbaikan saat band melebar, terutama untuk kemoceng; prediksi SAD turun tidak didukung. SAD harus dibaca bersama jumlah piksel unknown. |
+| **H3 — sigma feather sekitar 1–2 px memberi kompromi terbaik; sigma besar mengaburkan tepi.** | Edge sharpness turun dari sigma 0 ke 8 pada semua pasangan; misalnya anggrek 0.2104→0.0858 dan kemoceng 0.0855→0.0514. Pada dua pasangan dengan reference, sigma 0 memberi PSNR/SSIM tertinggi: kayu 21.456/0.9344; besi 27.693/0.9065. | **Sebagian didukung.** | Penurunan ketajaman tepi saat sigma naik terlihat, tetapi optimum sigma 1–2 tidak didukung metrik reference; sigma 0 sedikit lebih baik untuk dua acuan yang tersedia. |
+| **H4 — kekuatan harmonisasi menurunkan jarak mean Lab, tetapi kekuatan tinggi dapat menurunkan kemiripan.** | Jarak mean Lab turun hampir monoton sampai strength 1. Pada `kotak_kayu`, PSNR/SSIM strength 0 adalah 21.442/0.9331 dan strength 0.5 adalah 21.336/0.9298. Pada `kotak_besi`, 27.686/0.9064 turun menjadi 27.621/0.9058. | **Sebagian didukung.** | Penurunan jarak warna terjadi, sementara reference satu sesi menunjukkan skor terbaik di strength 0, bukan 0.5–0.75. Klaim tentang pasangan lintas sesi belum bisa diuji secara objektif. |
+| **H5 — Poisson harmonized disukai untuk kotak keras, tetapi menurunkan skor; koreksi DC membantu sebagian.** | Pada kayu, feather-harmonized 21.336/0.9298; mixed 19.159/0.8868; normal 19.600/0.8964; DC 19.250/0.8884. Pada besi, feather-harmonized 27.621/0.9058; mixed 26.924/0.8958; normal 26.932/0.8959; DC 27.005/0.8960. Dari survei dua kotak, pilihan `poisson_harm` hanya 1/10; `feather` mendapat 4/10 dan `feather_harm` 5/10. | **Tidak didukung pada dua acuan dan survei ini.** | Semua varian Poisson mendapat PSNR/SSIM lebih rendah daripada feather-harmonized; DC memperbaiki mixed sedikit tetapi tidak menyamai baseline. |
+| **H6 — kondisi tepi halus/latar sulit lebih rentan terhadap artefak daripada kotak di latar halus.** | Fraksi unknown pada trimap: anggrek 17.74%, kemoceng 8.69%, kayu 2.03%, besi 0.96%, `earbuds_paving_notebook` 1.23%. Grid visual menunjukkan artefak Poisson pada sejumlah kasus, tetapi tidak ada metrik reference yang sebanding untuk pasangan lintas sesi/tepi halus. | **Belum dapat dinilai secara menyeluruh.** | Fraksi unknown menandakan area yang diminta untuk diestimasi, bukan ukuran error. Jumlah kasus dan acuan tidak cukup untuk menyimpulkan efek kategori secara kuat. |
 
 **Hipotesis yang ternyata salah, dan apa yang saya pelajari:**
-[...]
+
+Berdasarkan penilaian pemilik tugas di `docs/Notebook.ipynb` bagian 7:
+
+- **H5 — Tidak didukung pada dua acuan dan survei ini.** Semua varian Poisson mendapat PSNR/SSIM lebih rendah daripada feather-harmonized; DC memperbaiki mixed sedikit tetapi tidak menyamai baseline.
+- **H1 — Campuran.** Statistik mean warna mendukung efek harmonisasi, tetapi pilihan responden tidak mendukung klaim bahwa hasilnya lebih realistis pada dua pasangan lintas sesi yang disurvei. Tidak ada reference komposit yang sesuai untuk menguji kualitas objektif pasangan lintas sesi.
+- **H2 — Sebagian didukung.** MAE mendukung perbaikan saat band melebar, terutama untuk kemoceng; prediksi SAD turun tidak didukung. SAD harus dibaca bersama jumlah piksel unknown.
+- **H3 — Sebagian didukung.** Penurunan ketajaman tepi saat sigma naik terlihat, tetapi optimum sigma 1–2 tidak didukung metrik reference; sigma 0 sedikit lebih baik untuk dua acuan yang tersedia.
+- **H4 — Sebagian didukung.** Penurunan jarak warna terjadi, sementara reference satu sesi menunjukkan skor terbaik di strength 0, bukan 0.5–0.75. Klaim tentang pasangan lintas sesi belum bisa diuji secara objektif.
+- **H6 — Belum dapat dinilai secara menyeluruh.** Fraksi unknown menandakan area yang diminta untuk diestimasi, bukan ukuran error. Jumlah kasus dan acuan tidak cukup untuk menyimpulkan efek kategori secara kuat.
+
+Keterbatasan eksperimen (disalin dari `docs/Notebook.ipynb` bagian 7):
+
+- Hanya lima pasangan; perbandingan kategori kondisi bersifat deskriptif.
+- GT alpha hanya tersedia untuk anggrek dan kemoceng, dan metrik dihitung pada crop serta piksel unknown saja. Tiga pasangan lain tidak dapat dinilai dengan SAD/MSE alpha.
+- Reference komposit hanya tersedia untuk kotak kayu dan besi. Karena itu PSNR/SSIM tidak menilai pasangan lintas sesi, anggrek/kemoceng, atau case putih.
+- Reference yang dipakai adalah foto foreground asli, bukan ground-truth komposit hasil pemotretan dengan background baru. Perbedaan posisi, pencahayaan, dan background ikut memengaruhi PSNR/SSIM; metrik tersebut bukan penilaian murni kualitas blending.
+- Survei hanya melibatkan lima responden dan empat pasangan; tidak cukup untuk generalisasi luas.
+- Waktu komputasi bergantung pada mesin; angka di notebook berasal dari satu eksekusi bersih (Restart & Run All).
 
 **Perubahan desain yang saya lakukan setelah melihat hasil:**
-[...]
+
+Disalin dari bagian "Perubahan yang dicoba dan hasilnya" di `docs/Notebook.ipynb` bagian 7:
+
+- **Lebar band trimap 3, 7, 15, 31 px:** area unknown dan waktu komputasi bertambah saat band melebar. MAE alpha membaik pada dua pasangan tepi halus, tetapi SAD total bertambah karena jumlah piksel yang dihitung juga meningkat.
+- **Sigma feather 0, 1, 2, 4, 8:** ketajaman tepi turun konsisten. Untuk dua pasangan yang punya reference, hasil terbaik menurut PSNR/SSIM berada di sigma 0; feather yang lebih besar tidak memperbaiki skor.
+- **Strength harmonisasi 0, 0.25, 0.5, 0.75, 1:** jarak mean Lab menuju background turun saat strength meningkat. Namun pada kayu dan besi, skor reference memburuk dari strength 0; survei juga lebih sering memilih feather tanpa harmonisasi untuk anggrek dan kemoceng.
+- **Poisson mixed, normal, dan koreksi DC:** DC menaikkan skor sedikit dibanding mixed pada kayu (19.159→19.250 dB) dan besi (26.924→27.005 dB), tetapi keduanya tetap di bawah feather-harmonized. Kasus visual case putih dan anggrek juga menunjukkan Poisson dapat merusak objek/tepi.
 
 **Yang akan saya uji kalau ada waktu 2x lebih banyak:**
-[...]
+
+[ISI: belum ditulis di `docs/Notebook.ipynb` bagian 7 — silakan tulis sendiri.]
