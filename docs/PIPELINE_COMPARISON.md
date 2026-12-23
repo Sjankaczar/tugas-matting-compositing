@@ -109,7 +109,7 @@ Varian yang selalu dihasilkan `run_all.py` (untuk memisahkan efek tiap komponen)
 
 ## 5. Pembanding eksternal yang benar-benar disediakan (`ext_`)
 
-Bukan rencana di slide: sudah ada di repo sebagai modul opsional `src/deep.py`
+Bukan rencana di slide: pembanding opsional ini tidak termasuk pipeline wajib notebook.
 dan flag `--deep` (default **mati**).
 
 | Pilihan | Model | Peran |

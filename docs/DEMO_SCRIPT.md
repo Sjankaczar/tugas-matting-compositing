@@ -27,7 +27,7 @@ Checklist:
 - [ ] File baru sudah ada di `demo_input/` (foto objek, mask, background).
 - [ ] `outputs/` sudah berisi hasil lama, jadi kalau demo gagal masih ada bahan.
 - [ ] Font terminal diperbesar (dosen harus bisa membaca perintah).
-- [ ] Tab editor sudah membuka `src/matting.py`, `src/blending.py`, `src/harmonize.py`.
+- [ ] Notebook `docs/Notebook.ipynb` terbuka pada sel matting, compositing, dan harmonization.
 - [ ] Slide cadangan berisi tabel hasil (kalau laptop lambat).
 
 ---
@@ -54,7 +54,7 @@ python run.py --fg demo_input/objek.jpg --bg demo_input/latar.jpg --mask demo_in
 ```
 
 Sambil menunggu, tunjukkan **satu fungsi** baris demi baris (ini gate K4).
-Rekomendasi: `trimap_from_mask` di `src/trimap.py` — pendek, jelas, dan menjawab
+Rekomendasi: tunjukkan sel pembentukan trimap di notebook — pendek, jelas, dan menjawab
 pertanyaan "trimap-nya dari mana?".
 
 Poin yang harus kamu ucapkan:

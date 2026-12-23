@@ -23,3 +23,11 @@ weights/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# --- berkas lokal yang tidak disimpan di repo ---
+/run.py
+/Tugas_CPMK4_Visi_Komputer.pdf
+/Ringkasan_Matting_Compositing_Inpainting_Tugas_CPMK4.md
+/14 - Image Matting and Compositing (1).pdf
+/15 - Image Inpainting.pptx
+/5054241025_CPMK4_Demo.mp4
