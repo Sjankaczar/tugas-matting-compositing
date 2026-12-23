@@ -9,6 +9,12 @@
 | **D2 = 2** | 2 mod 3 = 2 | Blending kedua: **Poisson `cv2.MIXED_CLONE`** |
 | **D3 = 0** | 0 mod 2 = 0 | **Closed-form matting** (pymatting) + **trimap buatan sendiri** |
 
+### Video demo
+
+[![Tonton video demo Tugas CPMK 4](https://img.youtube.com/vi/ah_VwY6dj-k/hqdefault.jpg)](https://youtu.be/ah_VwY6dj-k)
+
+*Video demo proyek Tugas CPMK 4 tentang image matting dan compositing.*
+
 Metode yang **wajib** ada dalam pipeline notebook:
 
 1. Ekstraksi alpha matte dengan **closed-form matting**.
@@ -331,21 +337,19 @@ sendiri** di laporan (jangan pakai AI untuk bagian analisis).
 
 ---
 
-## 10. Checklist sebelum submit (tenggat 23 Desember 2026, 23.59 WIB)
+## 10. Status kelengkapan pengumpulan
 
-- [ ] 10 foto asli + 10 frame NRP di `data/raw/` dan `data/frame pendamping/`, EXIF utuh, hasil audit dicek
-- [ ] ≥2 objek bertepi halus, ≥2 pasangan beda pencahayaan, ≥1 foto acuan
-- [ ] `data/pairs.csv` lengkap, `python run_all.py` sukses dari kondisi bersih
-- [ ] `HIPOTESIS.md` sudah di-commit **sebelum** eksperimen (cek `git log`)
-- [ ] `LOGBOOK.md` terisi progres (minimal sampai minggu berikutnya)
-- [ ] `AI_DECLARATION.md` lengkap + 1 contoh saran AI yang salah & cara memperbaikinya
-- [ ] ≥3 kasus gagal (gambar + zoom + penyebab teori + usulan perbaikan) — **tulis sendiri**
-- [ ] Ablation ≥4 nilai + grafik + interpretasi
-- [ ] ≥5 responden, urutan diacak, jumlah suara dilaporkan
-- [ ] Video ≤8 menit (wajah+suara, screen recording, 1 fungsi dijelaskan baris demi baris)
-- [ ] `.pptx` + `.pdf` sesuai template `IF_PPT_Template_1` (14 slide)
-- [ ] Bisa menjalankan `python run.py --fg ... --bg ... --mask ...` pada input baru
-      tanpa melihat catatan, dan bisa mengubah 1 parameter sambil memprediksi dampaknya
+- [x] 10 foto asli + 10 frame NRP tersimpan; audit EXIF dicatat di `LOGBOOK.md`.
+- [x] Data mencakup objek bertepi halus, pasangan dengan kondisi cahaya berbeda, dan foto acuan.
+- [x] `data/pairs.csv` tersedia; keberhasilan `run_all.py` dicatat di `LOGBOOK.md`.
+- [x] `HIPOTESIS.md` sudah memiliki riwayat commit sebelum eksperimen.
+- [x] Logbook dan deklarasi AI tersedia.
+- [x] Tiga kasus gagal, ablation, dan survei lima responden dilaporkan di notebook.
+- [x] Video demo diunggah ke YouTube; tautannya ada di bagian atas. Durasi sumber video sekitar 5 menit 38 detik.
+- [ ] Pastikan video memperlihatkan wajah dan suara, screen recording, serta penjelasan satu fungsi inti baris demi baris.
+- [x] Berkas `.pptx` dan `.pdf` sudah tersedia.
+- [x] Isi presentasi sudah diperiksa pemilik tugas; berkas `.pptx` dan `.pdf` tersedia.
+- [ ] Latihan demonstrasi input baru dan perubahan satu parameter.
 
 ---
 

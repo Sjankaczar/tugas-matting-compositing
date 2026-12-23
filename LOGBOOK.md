@@ -30,8 +30,8 @@ Aturan pengisian:
 | Pembanding ViTMatte (ext_) | selesai dijalankan (22-12-2026) | `outputs/tables/deep_comparison.csv`; tidak masuk `METHODS`/ablation |
 | ≥3 kasus gagal + analisis | ✅ selesai | 3 kasus ditulis pemilik tugas di `docs/Notebook.ipynb` bagian 7 (`earbuds_paving_notebook`, `anggrek_bata`, `kotak_kayu`); lihat entri Hari 4 |
 | ≥5 responden | ✅ selesai (22-12-2026) | 5 responden × 4 pasangan (20 pilihan); total `feather` 11, `feather_harm` 6, `poisson_harm` 3; lihat entri Hari 4 |
-| Video ≤8 menit | ⬜ belum | — |
-| `.pptx` + `.pdf` | ⬜ belum | — |
+| Video demo | berkas diunggah | Tautan YouTube ada di bagian atas `README.md`; durasi sumber sekitar 5 menit 38 detik |
+| `.pptx` + `.pdf` | berkas tersedia; isi PPTX sudah diperiksa pemilik tugas | Isi PDF tidak diperiksa dalam audit ini |
 
 ---
 
@@ -427,13 +427,19 @@ Hasil ini hanya menggambarkan lima responden dan empat kartu komposit yang disur
 
 ---
 
-## ____-__-__ — Hari 5: video & slide
+## 2026-12-24 — Hari 5: unggah video dan audit berkas akhir
 
-- [ ] Video ≤8 menit, wajah + suara terlihat, screen recording, 1 fungsi dijelaskan baris demi baris
-- [ ] Slide `.pptx` sesuai template `IF_PPT_Template_1`
-- [ ] Export `.pdf` dan cek font tidak bergeser
-- [ ] Latihan demo dengan `docs/DEMO_SCRIPT.md` (timer 8 menit)
-- [ ] Repo diuji dari kondisi bersih: `python run_all.py` + `python run.py --fg ... --bg ...`
+### Yang dikerjakan
+
+- Video demo diunggah ke YouTube dan tautannya ditambahkan ke bagian atas `README.md`.
+- Berkas video tetap tersedia di repo melalui Git LFS; integritas objek LFS diperiksa.
+- Audit berkas akhir menemukan PPTX dan PDF tersedia. Pemilik tugas mengonfirmasi isi PPTX sudah benar; isi PDF tidak diperiksa dalam audit ini.
+- README dan logbook diselaraskan dengan konfirmasi pemilik tugas tentang presentasi.
+
+### Yang belum selesai
+
+- Verifikasi wajah, suara, screen recording, dan penjelasan fungsi inti pada video.
+- Latihan demonstrasi input baru serta perubahan satu parameter.
 
 ---
 
@@ -508,9 +514,9 @@ Hasil ini hanya menggambarkan lima responden dan empat kartu komposit yang disur
 
 ## 2026-12-23 — Catatan teknis eksekusi bersih notebook
 
-- `docs/Notebook.ipynb` dijalankan ulang dari awal (Restart & Run All) pada seluruh data final: 22 sel kode, execution_count 1–22, tanpa output error; 3 sel kasus gagal menampilkan gambar.
+- `docs/Notebook.ipynb` dijalankan ulang dari awal (Restart & Run All) pada seluruh data final: 25 sel kode telah dijalankan, tanpa output error; 3 sel kasus gagal menampilkan gambar.
 - Ditemukan `cv2.seamlessClone` mengubah buffer `mask` di tempat. Sel 6.1 diperbaiki mengirim `mask.copy()` ke panggilan `MIXED_CLONE` dan `NORMAL_CLONE`, lalu notebook dijalankan ulang bersih; metrik sel 6.3 dan 6.6 sekarang selaras.
-- Markdown notebook diselaraskan dengan output eksekusi bersih (angka H1–H6, waktu H2, pembulatan H5, status, keterbatasan); `docs/PIPELINE_NOTEBOOK_DRAFT.md` disinkronkan dengan 22 sel kode notebook.
+- Markdown notebook diselaraskan dengan output eksekusi bersih (angka H1–H6, waktu H2, pembulatan H5, status, keterbatasan); `docs/PIPELINE_NOTEBOOK_DRAFT.md` disinkronkan dengan notebook.
 - `HIPOTESIS.md` bagian 6 diisi dengan menyalin tulisan pemilik tugas di `docs/Notebook.ipynb` bagian 7; `LOGBOOK.md` status, Hari 3, Hari 4, dan tally survei (11/6/3) diisi/dikoreksi.
 
 

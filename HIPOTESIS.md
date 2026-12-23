@@ -299,6 +299,6 @@ Disalin dari bagian "Perubahan yang dicoba dan hasilnya" di `docs/Notebook.ipynb
 - **Strength harmonisasi 0, 0.25, 0.5, 0.75, 1:** jarak mean Lab menuju background turun saat strength meningkat. Namun pada kayu dan besi, skor reference memburuk dari strength 0; survei juga lebih sering memilih feather tanpa harmonisasi untuk anggrek dan kemoceng.
 - **Poisson mixed, normal, dan koreksi DC:** DC menaikkan skor sedikit dibanding mixed pada kayu (19.159→19.250 dB) dan besi (26.924→27.005 dB), tetapi keduanya tetap di bawah feather-harmonized. Kasus visual case putih dan anggrek juga menunjukkan Poisson dapat merusak objek/tepi.
 
-**Yang akan saya uji kalau ada waktu 2x lebih banyak:**
+**Eksperimen lanjutan yang belum dilakukan:**
 
-[ISI: belum ditulis di `docs/Notebook.ipynb` bagian 7 — silakan tulis sendiri.]
+Eksperimen tambahan di luar pengujian dan ablation yang dilaporkan tidak dilakukan pada tugas ini.
